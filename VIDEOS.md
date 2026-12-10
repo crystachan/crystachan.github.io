@@ -6,7 +6,7 @@ Until a file is added, the page shows that video's preview image, so the site st
 
 | Page | Where on the page | File name | Added |
 |---|---|---|---|
-| Home | Home page header (silent loop) | `home-hero.mp4` | |
+| Home | Home page header (silent loop) | `home-hero.mp4` | yes |
 | Creative process | Final campaign edit (also used on Dr. Barbara Sturm, 02. What Makes You Glow?) | `glow-cream-campaign-film.mp4` | yes |
 | Creative process | Campaign Film & Social Cutdowns, clip 1 (silent loop) | `glow-cream-cutdown-1.mp4` | |
 | Creative process | Campaign Film & Social Cutdowns, clip 2 (silent loop) | `glow-cream-cutdown-2.mp4` | |
@@ -42,6 +42,6 @@ Until a file is added, the page shows that video's preview image, so the site st
 | SK-II | Shophouse x SK-II – LXP Brand Building | `sk-ii-lxp-brand-building.mp4` | |
 | SK-II | Shophouse – Video Editing & Motion Design | `shophouse-tea-film.mp4` | yes |
 
-Added so far: 5 of 35.
+Added so far: 6 of 35.
 
 To check a video is in the right place, open the page and confirm it plays where its preview image was.
