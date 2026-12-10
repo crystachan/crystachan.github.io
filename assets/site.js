@@ -15,14 +15,14 @@
 
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
-  var els = document.querySelectorAll('.anim-pending');
+  var els = document.querySelectorAll('.anim-pending, .ga-pending');
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    els.forEach(function (el) { el.classList.remove('anim-pending'); });
+    els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
     return;
   }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
-      if (e.isIntersecting) { e.target.classList.remove('anim-pending'); io.unobserve(e.target); }
+      if (e.isIntersecting) { e.target.classList.remove('anim-pending', 'ga-pending'); io.unobserve(e.target); }
     });
   }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
   els.forEach(function (el) { io.observe(el); });

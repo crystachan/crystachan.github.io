@@ -138,3 +138,10 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 .site-footer .social-links{justify-content:center}
 .site-footer .social-links a{width:20px;height:20px}
 @media (max-width:767px){.footer-inner{padding-top:25px}.footer-email{font-size:16px}}
+
+/* Site-wide "slide / fade in" (Squarespace site animations: slide, ease, 0.8s) */
+.ga-s{transition:transform .8s ease var(--gd,0s),opacity .8s ease var(--gd,0s)}
+.ga-f{transition:opacity .8s ease var(--gd,0s)}
+.ga-s.ga-pending{transform:translateY(30%);opacity:0}
+.ga-f.ga-pending{opacity:0}
+@media (prefers-reduced-motion:reduce){.ga-pending{transform:none!important;opacity:1!important}.ga{transition:none}}
