@@ -23,11 +23,11 @@ Until a file is added, the page shows that video's preview image, so the site st
 | Dr. Barbara Sturm | Social Media Videos, video 4 | `sturm-social-4.mp4` | |
 | Dr. Barbara Sturm | Social Media Videos, video 5 | `sturm-social-5.mp4` | |
 | Dr. Barbara Sturm | Social Media Videos, video 6 | `sturm-social-6.mp4` | |
-| Aura Reality | 01. Aura Brand Video | `aura-01-brand-video.mp4` | |
+| Aura Reality | 01. Aura Brand Video | `aura-01-brand-video.mp4` | yes |
 | Aura Reality | 02. Clinician Stories – Paid Social | `aura-02-clinician-stories.mp4` | |
 | Aura Reality | 03. Aura Reality 1.9.0 Launch | `aura-03-launch-1-9-0.mp4` | |
 | Aura Reality | Social Media Videos, video 1 | `aura-social-1.mp4` | |
-| Aura Reality | Social Media Videos, video 2 | `aura-social-2.mp4` | |
+| Aura Reality | Social Media Videos, video 2 | `aura-social-2.mp4` | yes |
 | Aura Reality | Social Media Videos, video 3 | `aura-social-3.mp4` | |
 | SK-II | 01. Gen 6 – Brand Strategy & Campaign | `sk-ii-01-gen-6.mp4` | |
 | SK-II | 03. Hand Cream Global Campaign Film, video 1 | `sk-ii-03-global-film-1.mp4` | |
@@ -42,6 +42,6 @@ Until a file is added, the page shows that video's preview image, so the site st
 | SK-II | Shophouse x SK-II – LXP Brand Building | `sk-ii-lxp-brand-building.mp4` | |
 | SK-II | Shophouse – Video Editing & Motion Design | `shophouse-tea-film.mp4` | yes |
 
-Added so far: 8 of 35.
+Added so far: 10 of 35.
 
 To check a video is in the right place, open the page and confirm it plays where its preview image was.
