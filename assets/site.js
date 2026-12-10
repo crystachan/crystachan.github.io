@@ -51,7 +51,8 @@
 })();
 
 
-// Contact form: send through FormSubmit without leaving the page, and say thank you
+// Contact form: send through FormSubmit without leaving the page, and say thank you.
+// If that fails for any reason, fall back to a normal form post to FormSubmit's own page.
 (function () {
   var form = document.querySelector('.contact-form');
   if (!form) return;
@@ -59,26 +60,31 @@
   var btn = form.querySelector('.form-submit');
   var next = form.querySelector('[name=_next]');
   if (next) next.value = location.origin + '/contact/?sent=1';   // FormSubmit needs a full address
-  if (/[?&]sent=1/.test(location.search)) { form.classList.add('sent'); status.textContent = form.dataset.thanks || 'Thank you!'; }
+  var thanks = form.dataset.thanks || 'Thank you!';
+  if (/[?&]sent=1/.test(location.search)) { form.classList.add('sent'); status.textContent = thanks; }
+  var fallback = false;
   form.addEventListener('submit', function (ev) {
-    if (!window.fetch || !window.FormData) return;           // old browsers: normal form post
+    if (fallback || !window.fetch) return;                 // let the browser post the form normally
     ev.preventDefault();
-    if (!form.reportValidity()) return;
+    if (form.reportValidity && !form.reportValidity()) return;
     btn.disabled = true; status.textContent = 'Sending…';
-    var data = new FormData(form);
+    var data = {};
+    new FormData(form).forEach(function (v, k) { if (k !== '_next') data[k] = v; });
+    data._captcha = 'false';
     fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
-      method: 'POST', headers: { 'Accept': 'application/json' }, body: data
-    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        if (!res.ok || String(res.j.success) !== 'true') {
-          if (/activat/i.test(res.j.message || '')) { btn.disabled = false; status.textContent = res.j.message; return; }
-          throw new Error(res.j.message || 'failed');
-        }
-        form.classList.add('sent'); status.textContent = form.dataset.thanks || 'Thank you!';
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (String(j.success) === 'true') { form.classList.add('sent'); status.textContent = thanks; return; }
+        if (/activat/i.test(j.message || '')) { btn.disabled = false; status.textContent = j.message; return; }
+        throw new Error(j.message || 'failed');
       })
       .catch(function () {
-        btn.disabled = false;
-        status.textContent = 'Sorry, your message could not be sent. Please email contact@crystalchan.co.uk instead.';
+        status.textContent = 'Sending…';
+        fallback = true;
+        form.submit();                                     // normal post: FormSubmit's page takes it from here
       });
   });
 })();
