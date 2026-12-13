@@ -132,7 +132,11 @@
     if(!fe.classList.contains('vr-pending'))return;
     var ready=v.readyState>=2,seen=false,done=false,loaded=document.readyState==='complete';
     if(!loaded)window.addEventListener('load',function(){loaded=true;go();});
-    function go(){if(done||!ready||!seen||!loaded)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending')})});}
+    function play(){if(!v.paused)return;v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');var p=v.play();if(p&&p.catch)p.catch(function(){});}
+    function go(){if(done||!ready||!seen||!loaded)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending');play();setTimeout(play,100);})});
+      fe.addEventListener('transitionend',play);setTimeout(play,900);}
+    /* Safari won't start a video that was invisible when it loaded, so ask again once it can play */
+    v.addEventListener('canplay',function(){if(done)play();});
     function isReady(){ready=true;go();}
     if(!ready){v.addEventListener('loadeddata',isReady);v.addEventListener('canplay',isReady);v.addEventListener('error',isReady,true);setTimeout(isReady,4000);}
     if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){seen=true;io.disconnect();go();}})});io.observe(fe);}
