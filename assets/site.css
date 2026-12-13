@@ -191,3 +191,7 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
   .portfolio-title{font-size:calc(16px + .48vw)}
   .pag-title{font-size:calc(16px + 1.32vw)}
 }
+/* Autoplay video block: rises 30% and fades in once the video has loaded, like Squarespace */
+.fe-block.vid-rise{transition:transform .8s ease,opacity .8s ease}
+.fe-block.vid-rise.vr-pending{opacity:0!important;transform:translateY(30%) var(--bt,translate(0,0))!important}
+@media (prefers-reduced-motion:reduce){.fe-block.vid-rise.vr-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important}}

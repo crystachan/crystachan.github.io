@@ -124,3 +124,18 @@
     v.addEventListener('pause',function(){img.classList.remove('gone')});
   });
 })();
+
+/* Autoplay video blocks: wait until the video has loaded, then rise and fade in */
+(function(){
+  [].forEach.call(document.querySelectorAll('video[data-autoplay]'),function(v){
+    var fe=v.closest('.fe-block');if(!fe)return;
+    if(!fe.classList.contains('vr-pending'))return;
+    var ready=v.readyState>=2,seen=false,done=false,loaded=document.readyState==='complete';
+    if(!loaded)window.addEventListener('load',function(){loaded=true;go();});
+    function go(){if(done||!ready||!seen||!loaded)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending')})});}
+    function isReady(){ready=true;go();}
+    if(!ready){v.addEventListener('loadeddata',isReady);v.addEventListener('canplay',isReady);v.addEventListener('error',isReady,true);setTimeout(isReady,4000);}
+    if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){seen=true;io.disconnect();go();}})});io.observe(fe);}
+    else{seen=true;go();}
+  });
+})();
