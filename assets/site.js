@@ -143,3 +143,16 @@
     else{seen=true;go();}
   });
 })();
+
+/* Video check: add ?vdebug to the address to see why a browser won't start the home video */
+(function(){
+  if(location.search.indexOf('vdebug')<0)return;
+  var box=document.createElement('pre');box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;background:#ff0;color:#000;font:12px/1.4 monospace;padding:8px;max-width:95vw;white-space:pre-wrap;margin:0';
+  document.body.appendChild(box);var log=[];function add(t){log.push(((performance.now()/1000).toFixed(1))+'s '+t);box.textContent=navigator.userAgent.replace(/^.*?\) /,'')+'\n'+log.slice(-12).join('\n');}
+  [].forEach.call(document.querySelectorAll('video[data-autoplay]'),function(v,i){
+    if(!v.getBoundingClientRect().width&&!v.offsetParent)return;
+    ['loadedmetadata','canplay','play','playing','pause','stalled','error'].forEach(function(e){v.addEventListener(e,function(){add('video'+i+' '+e+' paused='+v.paused+' ready='+v.readyState)})});
+    var orig=v.play.bind(v);v.play=function(){var p=orig();if(p&&p.then)p.then(function(){add('play() ok')},function(err){add('play() refused: '+err.name+' '+err.message)});return p;};
+    add('video'+i+' found muted='+v.muted+' autoplay='+v.autoplay+' ready='+v.readyState);
+  });
+})();
