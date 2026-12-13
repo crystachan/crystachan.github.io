@@ -27,8 +27,8 @@ img{max-width:100%}
 .site-nav{margin-top:calc(-2.3px + .91 * min(1vw, 15px))}
 .site-title{font-family:var(--serif);font-size:calc(18.03px + 2.04 * min(1vw, 15px));line-height:1.1;text-decoration:none;color:#000;letter-spacing:0;white-space:nowrap}
 .site-nav{display:flex;gap:1.5vw}
-.site-nav a{font-size:calc(18.07px + .24 * min(1vw, 15px));text-decoration:none;line-height:1.6;color:#000;padding-bottom:2px;border-bottom:1px solid transparent}
-.site-nav a.active,.site-nav a:hover{border-bottom-color:#000}
+.site-nav a{font-size:calc(18.07px + .24 * min(1vw, 15px));text-decoration:none;line-height:1.6;color:#000;padding:.1em 0}
+.site-nav a.active{background-image:linear-gradient(#000,#000);background-repeat:repeat-x;background-size:1px 1px;background-position:0 calc(100% - .1em)}
 .burger{display:none;background:none;border:0;padding:12px 0;width:36px;cursor:pointer}
 .burger span{display:block;height:1px;background:#000;margin:7px 0;transition:transform .25s}
 .burger[aria-expanded=true] span:first-child{transform:translateY(4px) rotate(45deg)}
@@ -170,9 +170,14 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 
 /* Background (autoplay) videos: no player buttons at all, like Squarespace's background loop */
 video[data-autoplay]{pointer-events:none}
-video[data-autoplay]::-webkit-media-controls,video[data-autoplay]::-webkit-media-controls-panel,
-video[data-autoplay]::-webkit-media-controls-overlay-play-button,
+video[data-autoplay]::-webkit-media-controls{display:none!important;-webkit-appearance:none;opacity:0}
+video[data-autoplay]::-webkit-media-controls-panel{display:none!important;-webkit-appearance:none;opacity:0}
+video[data-autoplay]::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
 video[data-autoplay]::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none;opacity:0}
+video[data-autoplay]::-webkit-media-controls-play-button{display:none!important;-webkit-appearance:none;opacity:0}
+video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none;opacity:0}
+.autoplay-cover{position:absolute;pointer-events:none;object-fit:cover;z-index:1;transition:opacity .3s}
+.autoplay-cover.gone{opacity:0}
 
 /* Video blocks: on wide screens the video's own height can make its row taller, as on Squarespace */
 .v-sizer{display:none}

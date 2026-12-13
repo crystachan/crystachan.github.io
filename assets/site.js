@@ -109,3 +109,18 @@
   window.addEventListener('load',fit);
   var to;window.addEventListener('resize',function(){clearTimeout(to);to=setTimeout(fit,50)});
 })();
+
+/* Autoplay videos: show the still image on top until the video is really playing,
+   so a browser that blocks autoplay (e.g. iPhone Low Power Mode) never shows its play button */
+(function(){
+  [].forEach.call(document.querySelectorAll('video[data-autoplay][poster]'),function(v){
+    var wrap=v.parentNode,img=document.createElement('img');
+    img.src=v.getAttribute('poster');img.alt='';img.className='autoplay-cover';img.setAttribute('aria-hidden','true');
+    function place(){img.style.left=v.offsetLeft+'px';img.style.top=v.offsetTop+'px';img.style.width=v.offsetWidth+'px';img.style.height=v.offsetHeight+'px';}
+    wrap.appendChild(img);place();
+    window.addEventListener('resize',place);if(window.ResizeObserver)new ResizeObserver(place).observe(v);
+    function shown(){if(!v.paused&&v.currentTime>0)img.classList.add('gone');}
+    v.addEventListener('timeupdate',shown);v.addEventListener('playing',function(){setTimeout(shown,100)});
+    v.addEventListener('pause',function(){img.classList.remove('gone')});
+  });
+})();
