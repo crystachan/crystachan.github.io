@@ -88,3 +88,24 @@
       });
   });
 })();
+
+/* Scaled text: like Squarespace, size each scaled line so it fills its box width */
+(function(){
+  var els=[].slice.call(document.querySelectorAll('.sqsrte-scaled-text-container'));
+  if(!els.length)return;
+  function fit(){
+    els.forEach(function(k){
+      var span=k.querySelector('.sqsrte-scaled-text');if(!span)return;
+      var t=span.querySelector('code')||span;
+      var cw=k.getBoundingClientRect().width;if(!cw)return;
+      t.style.setProperty('font-size','20px','important');
+      var w=t.getBoundingClientRect().width;if(!w)return;
+      var fs=Math.floor(200*cw/w)/10;
+      t.style.setProperty('font-size',fs+'px','important');
+    });
+  }
+  fit();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  window.addEventListener('load',fit);
+  var to;window.addEventListener('resize',function(){clearTimeout(to);to=setTimeout(fit,50)});
+})();
