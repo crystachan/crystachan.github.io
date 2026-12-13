@@ -26,7 +26,7 @@ img{max-width:100%}
   height:calc(19.84px + 18.84 * min(1vw, 15px) + 16.59 * max(0px, 1vw - 15px));padding:calc(-3.9px + 8.29vw) var(--gutter) 0}
 .site-nav{margin-top:calc(-2.3px + .91 * min(1vw, 15px))}
 .site-title{font-family:var(--serif);font-size:calc(18.03px + 2.04 * min(1vw, 15px));line-height:1.1;text-decoration:none;color:#000;letter-spacing:0;white-space:nowrap}
-.site-nav{display:flex;gap:calc(13.3px + .6 * min(1vw, 15px) + 1.5 * max(0px, 1vw - 15px))}
+.site-nav{display:flex;gap:1.5vw}
 .site-nav a{font-size:calc(18.07px + .24 * min(1vw, 15px));text-decoration:none;line-height:1.6;color:#000;padding-bottom:2px;border-bottom:1px solid transparent}
 .site-nav a.active,.site-nav a:hover{border-bottom-color:#000}
 .burger{display:none;background:none;border:0;padding:12px 0;width:36px;cursor:pointer}
@@ -100,8 +100,10 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 .btn:hover{opacity:.8}
 
 /* rules */
-.horizontalrule-block hr{border:0;border-top:1px solid #000;margin:0;width:100%}
-.horizontalrule-block .sqs-block-content{display:flex;align-items:center;height:100%}
+.horizontalrule-block hr{border:0;border-top:1px solid #000;width:100%;height:0;
+  margin:calc(.5 * (16px + .24 * min(1vmax, 15px))) 0}   /* Squarespace: half the base text size above and below */
+@media (min-width:992px){.horizontalrule-block hr{margin:calc(.5 * (18px + .24 * min(1vmax, 15px))) 0}}
+.horizontalrule-block .sqs-block-content{display:block;height:100%}
 
 /* social links */
 .social-links{display:flex;justify-content:var(--social-icons-justify-content,center);gap:12px;align-items:center;height:100%}
@@ -125,7 +127,7 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 .item-pagination{display:flex;justify-content:space-between;align-items:center;padding:3vw 6vw}
 .pag-link{display:flex;align-items:center;gap:25px;text-decoration:none;color:#000}
 .pag-link svg{flex:none;width:18px;height:32px;stroke:#000;stroke-width:1.2}
-.pag-title{display:block;font-size:calc(18px + 1.32 * min(1vmax, 15px));line-height:1;max-width:33vw}
+.pag-title{display:block;font-size:calc(18px + 1.32 * min(1vw, 15px));line-height:1;max-width:33vw}
 .pag-next .pag-title{text-align:right}
 .item-pagination.single .pag-next{margin-left:auto}
 .pag-link:hover .pag-title{opacity:.7}
@@ -175,3 +177,12 @@ video[data-autoplay]::-webkit-media-controls-start-playback-button{display:none!
 /* Video blocks: on wide screens the video's own height can make its row taller, as on Squarespace */
 .v-sizer{display:none}
 @media (min-width:768px){.v-sizer{display:block;width:100%;pointer-events:none;visibility:hidden}}
+
+/* 768–991px: Squarespace's base size is 16px here (18px from 992px up) */
+@media (min-width:768px) and (max-width:991px){
+  .site-header{height:calc(16px + 19vw)}
+  .site-title{font-size:calc(16px + 2.04vw)}
+  .site-nav a{font-size:calc(16px + .24vw)}
+  .portfolio-title{font-size:calc(16px + .48vw)}
+  .pag-title{font-size:calc(16px + 1.32vw)}
+}
