@@ -22,7 +22,15 @@
   }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
-      if (e.isIntersecting) { e.target.classList.remove('anim-pending', 'ga-pending'); io.unobserve(e.target); }
+      if (!e.isIntersecting) return;
+      var el = e.target; io.unobserve(el);
+      // like Squarespace, an image waits until it has loaded so the fade-up is actually seen
+      var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image') ? el.querySelector('img') : null);
+      if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
+        var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { el.classList.remove('anim-pending', 'ga-pending'); }); };
+        img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 5000);
+        if (img.loading === 'lazy') img.loading = 'eager';
+      } else el.classList.remove('anim-pending', 'ga-pending');
     });
   }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
   els.forEach(function (el) { io.observe(el); });
