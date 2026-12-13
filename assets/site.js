@@ -88,25 +88,30 @@
   });
 })();
 
-/* Scaled text: like Squarespace, size each scaled line so it fills its box width */
+/* Scaled text: like Squarespace, size each scaled line so it fills its box width.
+   The result is kept within 20% below / 25% above the normal size, so a bad early measurement can't blow it up. */
 (function(){
   var els=[].slice.call(document.querySelectorAll('.sqsrte-scaled-text-container'));
   if(!els.length)return;
-  function fit(){
-    els.forEach(function(k){
-      var span=k.querySelector('.sqsrte-scaled-text');if(!span)return;
-      var t=span.querySelector('code')||span;
-      var cw=k.getBoundingClientRect().width;if(!cw)return;
-      t.style.setProperty('font-size','20px','important');
-      var w=t.getBoundingClientRect().width;if(!w)return;
-      var fs=Math.floor(200*cw/w)/10;
-      t.style.setProperty('font-size',fs+'px','important');
-    });
+  function fitOne(k){
+    var span=k.querySelector('.sqsrte-scaled-text');if(!span)return;
+    var t=span.querySelector('code')||span;
+    var cw=k.offsetWidth;if(!cw||!t.offsetParent)return;
+    t.style.removeProperty('font-size');
+    var base=parseFloat(getComputedStyle(t).fontSize)||0;
+    t.style.setProperty('font-size','20px','important');
+    var w=t.getBoundingClientRect().width/(k.getBoundingClientRect().width/cw||1);
+    if(!w||!base){t.style.removeProperty('font-size');return;}
+    var fs=Math.floor(200*cw/w)/10;
+    fs=Math.min(Math.max(fs,base*0.8),base*1.25);
+    t.style.setProperty('font-size',fs+'px','important');
   }
+  function fit(){els.forEach(fitOne);}
   fit();
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
-  window.addEventListener('load',fit);
-  var to;window.addEventListener('resize',function(){clearTimeout(to);to=setTimeout(fit,50)});
+  if(document.fonts){if(document.fonts.ready)document.fonts.ready.then(fit);if(document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fit);}
+  window.addEventListener('load',fit);window.addEventListener('pageshow',fit);
+  if(window.ResizeObserver){var ro=new ResizeObserver(function(es){es.forEach(function(e){fitOne(e.target)})});els.forEach(function(k){ro.observe(k)});}
+  else{var to;window.addEventListener('resize',function(){clearTimeout(to);to=setTimeout(fit,50)});}
 })();
 
 /* Autoplay videos: show the still image on top until the video is really playing,
