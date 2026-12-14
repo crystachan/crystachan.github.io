@@ -39,7 +39,8 @@ img{max-width:100%}
 .mobile-menu a{font-size:2rem;text-decoration:none}
 body.menu-open{overflow:hidden}
 body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
-@media (max-width:767px){
+/* Squarespace keeps the phone-style header (menu button) up to 799px */
+@media (max-width:799px){
   .site-header{padding:calc(6.5px + 5vw) var(--gutter) 0;height:calc(37.7px + 12.04vw);align-items:flex-start}
   .site-title{font-size:calc(17.5px + .3vw);padding-top:6px}
   .site-nav{display:none}
@@ -180,14 +181,16 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
 .autoplay-cover.gone{opacity:0}
 
 /* Video blocks: on wide screens the video's own height can make its row taller, as on Squarespace */
-.v-sizer{display:none}
+.v-sizer{display:block;width:100%;pointer-events:none;visibility:hidden}
 @media (min-width:768px){.v-sizer{display:block;width:100%;pointer-events:none;visibility:hidden}}
 
 /* 768–991px: Squarespace's base size is 16px here (18px from 992px up) */
-@media (min-width:768px) and (max-width:991px){
+@media (min-width:800px) and (max-width:991px){
   .site-header{height:calc(16px + 19vw)}
   .site-title{font-size:calc(16px + 2.04vw)}
   .site-nav a{font-size:calc(16px + .24vw)}
+}
+@media (min-width:768px) and (max-width:991px){
   .portfolio-title{font-size:calc(16px + .48vw)}
   .pag-title{font-size:calc(16px + 1.32vw)}
 }
