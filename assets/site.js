@@ -143,7 +143,7 @@
     var fe=v.closest('.fe-block');if(!fe)return;
     if(!fe.classList.contains('vr-pending'))return;
     var ready=v.readyState>=2,seen=false,done=false,loaded=document.readyState==='complete';
-    if(!loaded)window.addEventListener('load',function(){loaded=true;go();});
+    if(!loaded){var ok=function(){loaded=true;go();};window.addEventListener('load',ok);/* don't wait for slow images further down: fonts settled is enough */if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ok);setTimeout(ok,1500);}
     function play(){if(!v.paused)return;v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');var p=v.play();if(p&&p.catch)p.catch(function(){});}
     function go(){if(done||!ready||!seen||!loaded)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending');play();setTimeout(play,100);})});
       fe.addEventListener('transitionend',play);setTimeout(play,900);}
