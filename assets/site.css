@@ -199,3 +199,8 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
 .fe-block.vid-rise{transition:transform .8s ease,opacity .8s ease}
 .fe-block.vid-rise.vr-pending{opacity:.001!important;transform:translateY(30%) var(--bt,translate(0,0))!important}
 @media (prefers-reduced-motion:reduce){.fe-block.vid-rise.vr-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important}}
+/* overlap guard: measure blocks in their settled position without any visible flash */
+:root.ov-measure .fe-block.fe-block.fe-block.fe-block{transition:none!important;transform:var(--bt,none)!important;translate:none!important;animation-play-state:paused!important}
+:root.ov-hold .fe-block.fe-block.fe-block.fe-block{transition:none!important}
+:root.ov-measure .ga.ga-pending.ga-pending{transition:none!important;transform:none!important}
+:root.ov-hold .ga.ga{transition:none!important}

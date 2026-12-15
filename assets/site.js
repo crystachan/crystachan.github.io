@@ -173,3 +173,130 @@ document.addEventListener('transitionend', function (e) {
   var el = e.target;
   if (el.classList && el.classList.contains('anim-appear') && !el.classList.contains('anim-pending')) el.classList.add('anim-done');
 });
+/* Overlap guard: wherever visible text would touch another block's visible content,
+   push the lower item (and everything under it) down, or shrink side-by-side text a little. */
+(function () {
+  var alphaBox = {};
+  function imgBox(im, r) {
+    var cs = getComputedStyle(im), L = r.left, T = r.top, W = r.width, H = r.height;
+    var nat = (im.getAttribute('data-nat') || '').split(',').map(Number), nw = im.naturalWidth || nat[0], nh = im.naturalHeight || nat[1];
+    if (!nw || !nh) return { l: L, t: T, r: L + W, b: T + H };
+    if (cs.objectFit === 'contain') {
+      var s = Math.min(W / nw, H / nh), dw = nw * s, dh = nh * s;
+      var pos = cs.objectPosition.split(' ').map(function (v) { return parseFloat(v) / 100; });
+      L += (W - dw) * (isNaN(pos[0]) ? .5 : pos[0]); T += (H - dh) * (isNaN(pos[1]) ? .5 : pos[1]); W = dw; H = dh;
+    }
+    var key = im.currentSrc || im.src, a = alphaBox[key];
+    var vis = im.getAttribute('data-vis');
+    if (vis) a = vis.split(',').map(Number);          // worked out when the site was built
+    else if (a === undefined) {
+      a = null;
+      try {
+        var c = document.createElement('canvas'), cw = Math.min(800, im.naturalWidth), ch = Math.max(1, Math.round(cw * im.naturalHeight / im.naturalWidth));
+        c.width = cw; c.height = ch; var g = c.getContext('2d'); g.drawImage(im, 0, 0, cw, ch);
+        var d = g.getImageData(0, 0, cw, ch).data, x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+        for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) { var o = (y * cw + x) * 4; if (d[o + 3] > 100 && (d[o] < 240 || d[o + 1] < 240 || d[o + 2] < 240)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 >= 0) a = [x0 / cw, y0 / ch, (x1 + 1) / cw, (y1 + 1) / ch];
+      } catch (e) {}
+      alphaBox[key] = a;
+    }
+    if (a) return { l: L + a[0] * W, t: T + a[1] * H, r: L + a[2] * W, b: T + a[3] * H };
+    return { l: L, t: T, r: L + W, b: T + H };
+  }
+  function content(fe) {
+    var boxes = [], text = false, w = document.createTreeWalker(fe, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      var el = n.parentElement; if (el.closest('video,button,.plyr,script,style,[aria-hidden="true"]')) continue;
+      var fs = parseFloat(getComputedStyle(el).fontSize), rg = document.createRange(); rg.selectNodeContents(n);
+      [].forEach.call(rg.getClientRects(), function (q) {
+        if (q.width < 1) return; var hq = q.bottom - q.top;   // the font's own box: capitals start ~18% down, tails of g/y/p end ~5% up
+        boxes.push({ l: q.left, r: q.right, t: q.top + hq * .18, b: q.bottom - hq * .05, txt: 1 }); text = true;
+      });
+    }
+    [].forEach.call(fe.querySelectorAll('img:not(.autoplay-cover),video,iframe,.btn'), function (m) {
+      var r = m.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+      if (m.tagName === 'IMG' && !(m.complete && m.naturalWidth) && !m.getAttribute('data-vis')) return;   // judged once it has loaded
+      boxes.push(m.tagName === 'IMG' ? imgBox(m, r) : { l: r.left, t: r.top, r: r.right, b: r.bottom });
+    });
+    if (!boxes.length) return null;
+    var u = { l: 1e9, t: 1e9, r: -1e9, b: -1e9, text: text, boxes: boxes };
+    boxes.forEach(function (b) { u.l = Math.min(u.l, b.l); u.t = Math.min(u.t, b.t); u.r = Math.max(u.r, b.r); u.b = Math.max(u.b, b.b); });
+    return u;
+  }
+  function hit(A, B) { // deepest overlap between two blocks' visible pieces
+    var best = null;
+    A.boxes.forEach(function (a) { B.boxes.forEach(function (b) {
+      var ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      var need = (a.txt && b.txt) ? 3 : -3;          // text must also keep a few pixels clear of pictures
+      if (ox > 3 && oy > need && (!best || ox * oy > best.ox * best.oy)) best = { ox: ox, oy: oy, a: a, b: b };
+    }); });
+    return best;
+  }
+  function reset() {
+    [].forEach.call(document.querySelectorAll('.ov-moved'), function (e) { e.style.top = ''; e.classList.remove('ov-moved'); });
+    [].forEach.call(document.querySelectorAll('.ov-grown'), function (e) { e.style.marginBottom = ''; e.classList.remove('ov-grown'); });
+    [].forEach.call(document.querySelectorAll('.ov-shrunk'), function (e) { e.style.scale = ''; e.style.transformOrigin = ''; e.classList.remove('ov-shrunk'); });
+  }
+  function pass() {
+    var changed = false;
+    [].forEach.call(document.querySelectorAll('.fluid-engine'), function (fl) {
+      var blocks = [].filter.call(fl.children, function (b) { return b.classList.contains('fe-block') && b.offsetParent && getComputedStyle(b).position !== 'sticky'; });   // sticky labels slide past things on purpose
+      var info = blocks.map(function (b) { return { el: b, c: content(b) }; }).filter(function (x) { return x.c; });
+      for (var i = 0; i < info.length; i++) for (var j = 0; j < info.length; j++) {
+        if (i === j) continue; var A = info[i], B = info[j];
+        if (!A.c.text) continue;                       // only overlaps that involve text
+        if (B.c.text && j < i) continue;               // text/text: look at each pair once
+        var h = hit(A.c, B.c); if (!h) continue;
+        // the item that starts higher stays; if text and a picture start at about the same height, the text stays
+        var upper = A.c.t <= B.c.t ? A : B;
+        if (A.c.text !== B.c.text && Math.abs(A.c.t - B.c.t) < 30) upper = A.c.text ? A : B;
+        var lower = upper === A ? B : A;
+        if (h.ox < h.oy && h.ox < 40) {                // side by side: shrink the text a little
+          var tx = A, tb = A.el.querySelector('.sqs-html-content') || A.el.querySelector('.sqs-block-content');
+          if (!tb) continue;
+          var cur = parseFloat(tb.style.scale) || 1, w = A.c.r - A.c.l, f = Math.max(.85, cur * (w - h.ox - 4) / w);
+          if (window.__ovDebug) console.log('shrink', A.el.className.slice(9,30), B.el.className.slice(9,30), h.ox, h.oy, f); tb.style.transformOrigin = (A.c.l < B.c.l ? '0' : '100%') + ' 0'; tb.style.scale = f; tb.classList.add('ov-shrunk'); changed = true;
+        } else {                                       // stacked: push the lower item (and all below it) down
+          var d = Math.ceil(upper.c.b - lower.c.t + 10);
+          if (d <= 0) continue;
+          if (window.__ovDebug) console.log('push', lower.el.className.slice(9,30), 'below', upper.el.className.slice(9,30), d);
+          // move the lower item and everything whose content starts at or below it (never the item above)
+          var y0 = lower.c.t - 1, up = upper.el;
+          info.forEach(function (x) { if (x.el !== up && x.c.t >= y0) { x.el.style.top = ((parseFloat(x.el.style.top) || 0) + d) + 'px'; x.el.classList.add('ov-moved'); } });
+          blocks.forEach(function (b) { if (b !== up && !b.classList.contains('ov-moved') && !content(b) && b.getBoundingClientRect().top >= y0) { b.style.top = ((parseFloat(b.style.top) || 0) + d) + 'px'; b.classList.add('ov-moved'); } });
+          fl.style.marginBottom = ((parseFloat(fl.style.marginBottom) || 0) + d) + 'px'; fl.classList.add('ov-grown');
+          changed = true; return;                      // re-measure this section after moving things
+        }
+      }
+    });
+    return changed;
+  }
+  var busy = false;
+  function run() {
+    if (/[?&]noov\b/.test(location.search)) return;
+    if (busy) { later(); return; } busy = true;
+    var root = document.documentElement;
+    root.classList.add('ov-hold', 'ov-measure');
+    reset();
+    for (var k = 0; k < 40 && pass(); k++) {}
+    root.classList.remove('ov-measure'); void root.offsetHeight;   // settle back without starting transitions
+    requestAnimationFrame(function () { root.classList.remove('ov-hold'); busy = false; });
+  }
+  window.__ovRun = run; window.__ovContent = content; window.__ovHit = hit;
+  var t; function later() { clearTimeout(t); t = setTimeout(run, 150); }
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  window.addEventListener('resize', later);
+  document.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') later(); }, true);
+  if (document.fonts) document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', later);
+  // re-check whenever text or sections change size (late fonts, text fitting, images arriving)
+  if ('ResizeObserver' in window) {
+    var sizes = new WeakMap(), ro = new ResizeObserver(function (es) {
+      var go = false;
+      es.forEach(function (e) { var h = Math.round(e.contentRect.height) + 'x' + Math.round(e.contentRect.width); if (sizes.get(e.target) !== h) { if (sizes.has(e.target)) go = true; sizes.set(e.target, h); } });
+      if (go) later();
+    });
+    [].forEach.call(document.querySelectorAll('.fluid-engine, .sqs-html-content, .fe-block img'), function (e) { ro.observe(e); });
+  }
+})();
