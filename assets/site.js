@@ -168,3 +168,8 @@
     add('video'+i+' found muted='+v.muted+' autoplay='+v.autoplay+' ready='+v.readyState);
   });
 })();
+/* once a block has animated in, drop its start delay so hover effects respond straight away */
+document.addEventListener('transitionend', function (e) {
+  var el = e.target;
+  if (el.classList && el.classList.contains('anim-appear') && !el.classList.contains('anim-pending')) el.classList.add('anim-done');
+});
