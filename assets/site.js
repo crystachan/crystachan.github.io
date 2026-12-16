@@ -323,3 +323,20 @@ document.addEventListener('transitionend', function (e) {
     [].forEach.call(document.querySelectorAll('.fluid-engine, .sqs-html-content, .fe-block img'), function (e) { ro.observe(e); });
   }
 })();
+
+// No black slivers: when a video (or its preview frame) is a hair off its box's shape, fill the box edge to edge
+(function () {
+  function fit(v, w, h) {
+    if (!w || !h) return;
+    var r = v.getBoundingClientRect(); if (!r.width || !r.height) return;
+    var d = Math.abs((w / h) / (r.width / r.height) - 1);
+    v.style.objectFit = d < 0.03 ? 'cover' : '';
+  }
+  function check(v) {
+    if (v.videoWidth) return fit(v, v.videoWidth, v.videoHeight);
+    if (v.poster) { var im = new Image(); im.onload = function () { if (!v.videoWidth) fit(v, im.naturalWidth, im.naturalHeight); }; im.src = v.poster; }
+  }
+  var vids = document.querySelectorAll('video');
+  vids.forEach(function (v) { check(v); v.addEventListener('loadedmetadata', function () { check(v); }); });
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { vids.forEach(check); }, 150); });
+})();
