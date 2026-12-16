@@ -16,6 +16,24 @@
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
   var els = document.querySelectorAll('.anim-pending, .ga-pending');
+  // reveal; if the overlap check is mid-measure (animations briefly off), wait a frame so the slide-in is seen
+  // Like Squarespace, the first slide/fade-ins start once the page has settled (fonts in, then a short beat),
+  // so the text is seen moving in properly rather than flicking straight into place. Capped so nothing waits long.
+  var ready = false, waiting = [];
+  function go() {
+    if (ready) return; ready = true;
+    // Squarespace's block slide-ins start alongside its staggered text fades, about 0.3s in
+    waiting.forEach(function (el) { if (el.classList.contains('anim-pending')) setTimeout(function () { unpend(el); }, 300); else unpend(el); });
+    waiting = [];
+  }
+  var fr = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  fr.then(function () { setTimeout(go, 400); });
+  setTimeout(go, 1500);
+  function unpend(el) {
+    if (!ready) { waiting.push(el); return; }
+    if (document.documentElement.classList.contains('ov-hold')) { requestAnimationFrame(function () { unpend(el); }); return; }
+    el.classList.remove('anim-pending', 'ga-pending');
+  }
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
     return;
@@ -27,10 +45,10 @@
       // like Squarespace, an image waits until it has loaded so the fade-up is actually seen
       var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
-        var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { el.classList.remove('anim-pending', 'ga-pending'); }); };
+        var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
         img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 5000);
         if (img.loading === 'lazy') img.loading = 'eager';
-      } else el.classList.remove('anim-pending', 'ga-pending');
+      } else unpend(el);
     });
   }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
   els.forEach(function (el) { io.observe(el); });
@@ -275,7 +293,12 @@ document.addEventListener('transitionend', function (e) {
   var busy = false;
   function run() {
     if (/[?&]noov\b/.test(location.search)) return;
-    if (busy) { later(); return; } busy = true;
+    if (busy) { later(); return; }
+    // never measure while a slide/fade-in is playing: that would cut it short
+    if (document.getAnimations && window.CSSTransition && document.getAnimations().some(function (a) {
+      return a instanceof CSSTransition && a.playState === 'running';
+    })) { later(); return; }
+    busy = true;
     var root = document.documentElement;
     root.classList.add('ov-hold', 'ov-measure');
     reset();
