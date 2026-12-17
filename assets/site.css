@@ -208,3 +208,5 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
 .fluid-image-container:has(> .lb-stack){container-type:size}
 .lb-stack{position:absolute;inset:0;margin:auto;width:min(100cqw,calc(100cqh * 2368 / 1986));height:fit-content}
 .lb-stack .lb-row{display:block;width:100%;height:auto}
+
+.ga-s.ga-noslide.ga-pending{transform:none}

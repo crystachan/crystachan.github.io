@@ -32,8 +32,19 @@
   function unpend(el) {
     if (!ready) { waiting.push(el); return; }
     if (document.documentElement.classList.contains('ov-hold')) { requestAnimationFrame(function () { unpend(el); }); return; }
+    // Creative Process: the layer-breakdown rows sit just under storyboard row 2, whose slide-up starts lower
+    // than they are, so they wait until it has settled; if they are already showing, row 2 just fades in
+    if (sb2 && el.classList.contains('lb-row') && (sb2.classList.contains('ga-pending') || sb2.dataset.moving)) {
+      if (!sb2.classList.contains('ga-pending') || (function (r) { return r.bottom > 0 && r.top < innerHeight; })(sb2.getBoundingClientRect())) { setTimeout(function () { unpend(el); }, 60); return; }
+    }
+    if (el === sb2) {
+      var lb1 = document.querySelector('.lb-row');
+      if (lb1 && !lb1.classList.contains('ga-pending')) { el.classList.add('ga-noslide'); el.style.transition = 'none'; void el.offsetWidth; el.style.transition = ''; }
+      else { el.dataset.moving = '1'; setTimeout(function () { delete el.dataset.moving; }, (parseFloat(getComputedStyle(el).getPropertyValue('--gd')) || 0) * 1000 + 850); }
+    }
     el.classList.remove('anim-pending', 'ga-pending');
   }
+  var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
     return;
