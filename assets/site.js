@@ -498,3 +498,55 @@ document.addEventListener('transitionend', function (e) {
     addEventListener('resize', place); place(); setTimeout(place, 600);
   });
 })();
+
+// Divider lines that sit beside a video or picture line up with its bottom edge
+(function () {
+  function align() {
+    var hrs = [].slice.call(document.querySelectorAll('.fe-block hr'));
+    if (!hrs.length) return;
+    var root = document.documentElement, Y = scrollY;
+    // measure where everything rests once its reveal has finished
+    hrs.forEach(function (h) { h.style.translate = ''; });
+    moved.forEach(function (f) { f.style.translate = ''; }); moved = [];
+    root.classList.add('ov-measure', 'seq-measure');
+    var R = function (e) { var q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top + Y, b: q.bottom + Y, h: q.height }; };
+    var media = [].slice.call(document.querySelectorAll('.fe-block video, .fe-block iframe, .fe-block .embed-box, .fe-block img'))
+      .filter(function (m) { return m.offsetWidth > 60 && m.offsetHeight > 60 && !m.closest('.cp-ov'); }).map(function (m) { var b = R(m); b.el = m; return b; });
+    var text = [].slice.call(document.querySelectorAll('main p, main h1, main h2, main h3, main h4, main pre, main li, main .btn'))
+      .filter(function (t) { return t.offsetHeight && t.textContent.trim(); }).map(R);
+    var hb = hrs.map(function (h) { var b = R(h); b.k = b.h / (h.offsetHeight || 1) || 1; return b; });
+    root.classList.remove('ov-measure', 'seq-measure');
+    hrs.forEach(function (h, i) {
+      var a = hb[i], d = 0, best = null;
+      if (a.r - a.l > 5) media.forEach(function (m) {
+        if (!(m.r <= a.l + 4 || m.l >= a.r - 4) || m.t >= a.t || Math.abs(m.b - a.b) > 320) return;
+        if (!best || Math.abs(m.b - a.b) < Math.abs(best.b - a.b)) best = m;
+      });
+      if (best) {
+        d = best.b - a.b;
+        // never bring the line closer than 16px to the text above it
+        var above = -1e9;
+        text.forEach(function (t) { if (t.r > a.l && t.l < a.r && t.b <= a.t + 2 && t.b > a.t - 600) above = Math.max(above, t.b); });
+        if (a.t + d - above < 16) {
+          d = 0;
+          // the text runs longer than the picture (narrower screens): bring the picture down to the line instead,
+          // as long as the space it moves into is empty
+          var down = a.b - best.b, f = best.el.closest('.fe-block'), free = down > 0 && down < 320 && f;
+          if (free) media.concat(text).forEach(function (o) { if (o.el && f.contains(o.el)) return; if (o.r > best.l + 2 && o.l < best.r - 2 && o.t < best.b + down + 12 && o.b > best.b - 2) free = false; });
+          if (free && moved.indexOf(f) < 0) { f.style.translate = '0px ' + down.toFixed(1) + 'px'; moved.push(f); }
+        }
+      }
+      var v = Math.abs(d) > .5 ? '0px ' + (d / a.k).toFixed(2) + 'px' : '';
+      h.style.translate = v;
+    });
+  }
+  var moved = [];
+  var t = 0; function later() { clearTimeout(t); t = setTimeout(align, 80); }
+  align(); addEventListener('load', later); addEventListener('resize', later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  // the overlap guard moves blocks around: re-check when it does
+  if ('MutationObserver' in window) new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) if (ms[i].target.classList && ms[i].target.classList.contains('fe-block')) { later(); return; }
+  }).observe(document.querySelector('main') || document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  [800, 2000, 4000].forEach(function (ms) { setTimeout(align, ms); });
+})();
