@@ -22,6 +22,9 @@
   var ready = false, waiting = [];
   function go() {
     if (ready) return; ready = true;
+    // settle the layout (overlap guard) while everything is still hidden, so nothing shifts once it shows
+    if (window.__ovRun) { try { window.__ovRun(true); } catch (e) {} }
+    document.documentElement.classList.remove('js-wait');
     // Squarespace's block slide-ins start alongside its staggered text fades, about 0.3s in
     waiting.forEach(function (el) { if (el.classList.contains('anim-pending')) setTimeout(function () { unpend(el); }, 300); else unpend(el); });
     waiting = [];
@@ -29,7 +32,7 @@
   }
   var fr = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   fr.then(function () { setTimeout(go, 400); });
-  setTimeout(go, 1500);
+  setTimeout(go, 3000);
   function unpend(el) {
     if (!ready) { waiting.push(el); return; }
     if (document.documentElement.classList.contains('ov-hold')) { requestAnimationFrame(function () { unpend(el); }); return; }
@@ -120,7 +123,8 @@
       } else if (el.matches('.embed-box') && el.querySelector('iframe') && !el.querySelector('.vthumb')) {
         // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
         var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
-        fr.addEventListener('load', go2); setTimeout(go2, 4000);
+        // the player paints its own preview a moment after it loads; slide up once that is showing
+        fr.addEventListener('load', function () { setTimeout(go2, 900); }); setTimeout(go2, 4500);
         if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
@@ -365,11 +369,11 @@ document.addEventListener('transitionend', function (e) {
     return changed;
   }
   var busy = false;
-  function run() {
+  function run(force) {
     if (/[?&]noov\b/.test(location.search)) return;
     if (busy) { later(); return; }
     // never measure while a slide/fade-in is playing: that would cut it short
-    if (document.getAnimations && window.CSSTransition && document.getAnimations().some(function (a) {
+    if (force !== true && document.getAnimations && window.CSSTransition && document.getAnimations().some(function (a) {
       return a instanceof CSSTransition && a.playState === 'running';
     })) { later(); return; }
     busy = true;

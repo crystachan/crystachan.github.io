@@ -219,3 +219,5 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
 .vplay::after{content:"";position:absolute;left:38%;top:30%;width:34%;height:40%;background:#fff;clip-path:polygon(0 0,100% 50%,0 100%)}
 .vplay:hover{background:rgba(28,24,22,.75)}
 .vplay.off{opacity:0;pointer-events:none}
+html.js-wait main,html.js-wait .site-footer{opacity:0}
+main{transition:opacity .25s ease}
