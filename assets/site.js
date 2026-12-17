@@ -85,6 +85,14 @@
     return m || 800;
   }
   function release(e) { e._seqGo = true; unpend(e); (e._kids || []).forEach(function (k) { k.style.setProperty('--gd', '0s'); k.style.setProperty('--dly', '0s'); k._seqHold = false; unpend(k); }); }
+  function ruleClear(e) {
+    var h = e.querySelector('hr') || e, r = h.getBoundingClientRect(), ok = true;
+    [].forEach.call(document.querySelectorAll('main p, main h1, main h2, main h3, main h4, main pre, main li'), function (t) {
+      if (!ok) return; var q = t.getBoundingClientRect();
+      if (q.width && q.right > r.left && q.left < r.right && q.bottom > r.top - 8 && q.top < r.bottom + 8) ok = false;
+    });
+    return ok;
+  }
   function pump() {
     if (seqTimer || !ready) return;
     while (seqI < seq.length) {
@@ -101,7 +109,9 @@
         j++;
       }
       if (!ok) return;
-      var wait = (e._rule ? Math.max(seqLast + SEQ_GAP, Math.min(seqEnd + 30, seqLast + RULE_MAX)) : seqLast + SEQ_GAP) - performance.now();
+      var wait = seqLast + SEQ_GAP - performance.now();
+      // a divider line waits until no text is passing over it (text above may still be sliding into place)
+      if (e._rule && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
       // the visitor is scrolling faster than the cascade: catch up rather than let things show late
       if (r.top < innerHeight * 0.3 && !e._rule) wait = 0;
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
@@ -499,25 +509,40 @@ document.addEventListener('transitionend', function (e) {
   });
 })();
 
-// Divider lines that sit beside a video or picture line up with its bottom edge
+// Divider lines that sit beside a video or picture line up with its bottom edge, and share one start and end
 (function () {
+  // where an element rests once its reveal has finished, worked out from the layout alone, so
+  // measuring never touches (or interrupts) animations that are running
+  function off(e) { var x = 0, y = 0, o = e; while (o) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; } return { l: x, t: y, r: x + e.offsetWidth, b: y + e.offsetHeight }; }
+  var mCache = new WeakMap();
+  function feMatrix(fe) {
+    var cs = getComputedStyle(fe), bt = cs.getPropertyValue('--bt').trim(), k = bt + '|' + cs.transformOrigin + '|' + fe.offsetWidth + 'x' + fe.offsetHeight, c = mCache.get(fe);
+    if (c && c.k === k) return c;
+    var M = null; if (bt && bt !== 'none') { try { M = new DOMMatrix(bt); } catch (e) { M = null; } }
+    var o = cs.transformOrigin.split(' ').map(parseFloat);
+    c = { k: k, M: M, ox: o[0] || 0, oy: o[1] || 0 }; mCache.set(fe, c); return c;
+  }
+  function rest(e) {
+    var b = off(e), fe = e.closest('.fe-block');
+    if (!fe) return b;
+    var m = feMatrix(fe); if (!m.M || m.M.isIdentity) return b;
+    var f = off(fe), ox = f.l + m.ox, oy = f.t + m.oy, xs = [], ys = [];
+    [[b.l, b.t], [b.r, b.t], [b.l, b.b], [b.r, b.b]].forEach(function (p) {
+      var q = new DOMPoint(p[0] - ox, p[1] - oy).matrixTransform(m.M); xs.push(q.x + ox); ys.push(q.y + oy);
+    });
+    return { l: Math.min.apply(null, xs), r: Math.max.apply(null, xs), t: Math.min.apply(null, ys), b: Math.max.apply(null, ys), kx: m.M.a || 1, ky: m.M.d || 1 };
+  }
+  function set(el, prop, v) { var k = '_al_' + prop; if (el[k] === v) return; el[k] = v; el.style[prop] = v; }
   function align() {
     var hrs = [].slice.call(document.querySelectorAll('.fe-block hr'));
     if (!hrs.length) return;
-    var root = document.documentElement, Y = scrollY;
-    // measure where everything rests once its reveal has finished
-    hrs.forEach(function (h) { h.style.translate = ''; });
-    moved.forEach(function (f) { f.style.translate = ''; }); moved = [];
-    root.classList.add('ov-measure', 'seq-measure');
-    var R = function (e) { var q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top + Y, b: q.bottom + Y, h: q.height }; };
     var media = [].slice.call(document.querySelectorAll('.fe-block video, .fe-block iframe, .fe-block .embed-box, .fe-block img'))
-      .filter(function (m) { return m.offsetWidth > 60 && m.offsetHeight > 60 && !m.closest('.cp-ov'); }).map(function (m) { var b = R(m); b.el = m; return b; });
+      .filter(function (m) { return m.offsetWidth > 60 && m.offsetHeight > 60 && !m.closest('.cp-ov'); }).map(function (m) { var b = rest(m); b.el = m; return b; });
     var text = [].slice.call(document.querySelectorAll('main p, main h1, main h2, main h3, main h4, main pre, main li, main .btn'))
-      .filter(function (t) { return t.offsetHeight && t.textContent.trim(); }).map(R);
-    var hb = hrs.map(function (h) { var b = R(h); b.k = b.h / (h.offsetHeight || 1) || 1; return b; });
-    root.classList.remove('ov-measure', 'seq-measure');
-    hrs.forEach(function (h, i) {
-      var a = hb[i], d = 0, best = null;
+      .filter(function (t) { return t.offsetHeight && t.textContent.trim(); }).map(rest);
+    var jobs = [], movedNow = [];
+    hrs.forEach(function (h) {
+      var a = rest(h), d = 0, best = null, down = 0;
       if (a.r - a.l > 5) media.forEach(function (m) {
         if (!(m.r <= a.l + 4 || m.l >= a.r - 4) || m.t >= a.t || Math.abs(m.b - a.b) > 320) return;
         if (!best || Math.abs(m.b - a.b) < Math.abs(best.b - a.b)) best = m;
@@ -531,22 +556,34 @@ document.addEventListener('transitionend', function (e) {
           d = 0;
           // the text runs longer than the picture (narrower screens): bring the picture down to the line instead,
           // as long as the space it moves into is empty
-          var down = a.b - best.b, f = best.el.closest('.fe-block'), free = down > 0 && down < 320 && f;
+          down = a.b - best.b; var f = best.el.closest('.fe-block'), free = down > 0 && down < 320 && f;
           if (free) media.concat(text).forEach(function (o) { if (o.el && f.contains(o.el)) return; if (o.r > best.l + 2 && o.l < best.r - 2 && o.t < best.b + down + 12 && o.b > best.b - 2) free = false; });
-          if (free && moved.indexOf(f) < 0) { f.style.translate = '0px ' + down.toFixed(1) + 'px'; moved.push(f); }
+          if (free && movedNow.indexOf(f) < 0) { set(f, 'translate', '0px ' + down.toFixed(1) + 'px'); movedNow.push(f); }
         }
       }
-      var v = Math.abs(d) > .5 ? '0px ' + (d / a.k).toFixed(2) + 'px' : '';
-      h.style.translate = v;
+      jobs.push({ h: h, a: a, d: d, side: !!best });
+    });
+    // anything moved last time but not now goes back
+    moved.forEach(function (f) { if (movedNow.indexOf(f) < 0) set(f, 'translate', ''); }); moved = movedNow;
+    // lines beside pictures share the most common start and end, so none sticks out
+    var ls = {}, rs = {}, mode = function (o) { var k = null; for (var x in o) if (k === null || o[x] > o[k]) k = x; return k === null ? null : +k; };
+    jobs.forEach(function (j) { if (!j.side) return; var l = Math.round(j.a.l), r = Math.round(j.a.r); ls[l] = (ls[l] || 0) + 1; rs[r] = (rs[r] || 0) + 1; });
+    var L = mode(ls), Rr = mode(rs);
+    jobs.forEach(function (j) {
+      var h = j.h, a = j.a, kx = a.kx || 1, ky = a.ky || 1, tx = 0, sx = 1;
+      if (j.side && L !== null && Rr > L && Math.abs(a.l - L) > 2 && Math.abs(a.l - L) < 160 && Math.abs(a.r - Rr) < 160) { tx = (L - a.l) / kx; sx = (Rr - L) / (a.r - a.l); }
+      set(h, 'transformOrigin', tx || sx !== 1 ? '0 50%' : '');
+      set(h, 'scale', sx !== 1 ? sx.toFixed(4) + ' 1' : '');
+      set(h, 'translate', tx || Math.abs(j.d) > .5 ? tx.toFixed(2) + 'px ' + (j.d / ky).toFixed(2) + 'px' : '');
     });
   }
   var moved = [];
   var t = 0; function later() { clearTimeout(t); t = setTimeout(align, 80); }
   align(); addEventListener('load', later); addEventListener('resize', later);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
-  // the overlap guard moves blocks around: re-check when it does
+  // the overlap guard moves blocks around (their top/margins): re-check when a block's layout style changes
   if ('MutationObserver' in window) new MutationObserver(function (ms) {
-    for (var i = 0; i < ms.length; i++) if (ms[i].target.classList && ms[i].target.classList.contains('fe-block')) { later(); return; }
+    for (var i = 0; i < ms.length; i++) { var e = ms[i].target; if (e.classList && e.classList.contains('fe-block') && (e.style.top !== (e._al_top || '') || e.style.marginBottom !== (e._al_mb || ''))) { e._al_top = e.style.top; e._al_mb = e.style.marginBottom; later(); return; } }
   }).observe(document.querySelector('main') || document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
   [800, 2000, 4000].forEach(function (ms) { setTimeout(align, ms); });
 })();

@@ -221,3 +221,7 @@ video[data-autoplay]::-webkit-media-controls-enclosure{display:none!important;-w
 .vplay.off{opacity:0;pointer-events:none}
 html.js-wait main,html.js-wait .site-footer{opacity:0}
 main{transition:opacity .25s ease}
+/* divider lines draw in from the left instead of growing out of a dot in the middle */
+.fe-block.anim-appear:has(> .horizontalrule-block){transform-origin:0 50%}
+:root:not(.seq-measure):not(.ov-measure) .fe-block.fe-block.anim-pending:has(> .horizontalrule-block){transform:var(--bt,translate(0,0)) scaleX(0.001)!important;opacity:var(--bo,1)!important}
+.fe-block.anim-appear:has(> .horizontalrule-block){transition-property:transform!important;transition-duration:.8s!important;transition-timing-function:cubic-bezier(.65,0,.35,1)!important}
