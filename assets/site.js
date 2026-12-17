@@ -21,7 +21,10 @@
   // so the text is seen moving in properly rather than flicking straight into place. Capped so nothing waits long.
   var ready = false, waiting = [];
   function go() {
-    if (ready) return; ready = true;
+    if (ready) return;
+    // a page with an intro screen holds the reveals until the intro lifts
+    if (window.__introHold && !window.__introDone) { if (!go._w) { go._w = 1; window.__introHold.then(function () { window.__introDone = 1; go(); }); } return; }
+    ready = true;
     // settle the layout (overlap guard) while everything is still hidden, so nothing shifts once it shows
     if (window.__ovRun) { try { window.__ovRun(true); } catch (e) {} }
     document.documentElement.classList.remove('js-wait');
@@ -245,7 +248,7 @@
     var ready=v.readyState>=2,seen=false,done=false,loaded=document.readyState==='complete';
     if(!loaded){var ok=function(){loaded=true;go();};window.addEventListener('load',ok);/* don't wait for slow images further down: fonts settled is enough */if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ok);setTimeout(ok,1500);}
     function play(){if(!v.paused)return;v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');var p=v.play();if(p&&p.catch)p.catch(function(){});}
-    function go(){if(done||!ready||!seen||!loaded)return;done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending');play();setTimeout(play,100);})});
+    function go(){if(done||!ready||!seen||!loaded)return;if(window.__introHold&&!window.__introDone){if(!go._w){go._w=1;window.__introHold.then(function(){setTimeout(go,0)});}return;}done=true;requestAnimationFrame(function(){requestAnimationFrame(function(){fe.classList.remove('vr-pending');play();setTimeout(play,100);})});
       fe.addEventListener('transitionend',play);setTimeout(play,900);}
     /* Safari won't start a video that was invisible when it loaded, so ask again once it can play */
     v.addEventListener('canplay',function(){if(done)play();});
