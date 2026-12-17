@@ -451,7 +451,7 @@ document.addEventListener('transitionend', function (e) {
   });
 })();
 
-// Homepage: the intro text, About button and "Selected Work" heading start on the same line as the name (all widths)
+// Homepage: the intro text, About button and "Selected Work" heading start on the same line as the name (desktop; phones and tablets match Squarespace)
 (function () {
   var logo = document.querySelector('.site-title');
   if (!logo || !document.querySelector('.portfolio-grid')) return;
@@ -467,6 +467,8 @@ document.addEventListener('transitionend', function (e) {
     return b.getBoundingClientRect().left;
   }
   function run() {
+    // phones and tablets keep Squarespace's own layout
+    if (innerWidth <= 1024) { ids.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.left = ''; b.style.position = ''; } }); return; }
     var target = logo.getBoundingClientRect().left;
     ids.forEach(function (id) {
       var b = document.querySelector('.fe-block-' + id); if (!b) return;
@@ -536,6 +538,11 @@ document.addEventListener('transitionend', function (e) {
   function align() {
     var hrs = [].slice.call(document.querySelectorAll('.fe-block hr'));
     if (!hrs.length) return;
+    // phones and tablets keep Squarespace's own layout: undo anything set at a wider size
+    if (innerWidth <= 1024) {
+      hrs.forEach(function (h) { set(h, 'transformOrigin', ''); set(h, 'scale', ''); set(h, 'translate', ''); });
+      moved.forEach(function (f) { set(f, 'translate', ''); }); moved = []; return;
+    }
     var media = [].slice.call(document.querySelectorAll('.fe-block video, .fe-block iframe, .fe-block .embed-box, .fe-block img'))
       .filter(function (m) { return m.offsetWidth > 60 && m.offsetHeight > 60 && !m.closest('.cp-ov'); }).map(function (m) { var b = rest(m); b.el = m; return b; });
     var text = [].slice.call(document.querySelectorAll('main p, main h1, main h2, main h3, main h4, main pre, main li, main .btn'))

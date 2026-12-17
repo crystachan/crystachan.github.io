@@ -58,7 +58,6 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 .fe-block .sqs-block-content{width:100%}
 .fe-block .image-block .sqs-block-content,
 .fe-block .video-block .sqs-block-content,
-.fe-block .horizontalrule-block .sqs-block-content,
 .fe-block .button-block .sqs-block-content{flex:1 1 auto}
 @media (prefers-reduced-motion:reduce){.fe-block{transition:none}.fe-block.anim-pending{transform:var(--bt,none)!important;opacity:var(--bo,1)!important}}
 
@@ -105,7 +104,8 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 .horizontalrule-block hr{border:0;border-top:1px solid #000;width:100%;height:0;
   margin:calc(.5 * (16px + .24 * min(1vmax, 15px))) 0}   /* Squarespace: half the base text size above and below */
 @media (min-width:992px){.horizontalrule-block hr{margin:calc(.5 * (18px + .24 * min(1vmax, 15px))) 0}}
-.horizontalrule-block .sqs-block-content{display:block;height:100%}
+.horizontalrule-block .sqs-block-content{display:block}
+@media (min-width:768px){.horizontalrule-block .sqs-block-content{height:100%;flex:1 1 auto}}   /* phones: centred in the block, as on Squarespace */
 
 /* social links */
 .social-links{display:flex;justify-content:var(--social-icons-justify-content,center);gap:12px;align-items:center;height:100%}
