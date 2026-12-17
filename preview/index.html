@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile preview</title>
+<style>
+body{margin:0;background:#ececec;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#222}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:16px}
+header b{margin-right:8px}
+button{border:1px solid #bbb;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+button.on{background:#222;color:#fff;border-color:#222}
+.stage{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:8px 16px 40px;flex-wrap:wrap}
+.dev{display:flex;flex-direction:column;align-items:center;gap:8px}
+.phone{background:#111;border-radius:54px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.phone iframe{display:block;border:0;border-radius:40px;background:#fff}
+.tab{background:#111;border-radius:28px;padding:18px}
+.tab iframe{display:block;border:0;border-radius:12px;background:#fff}
+small{color:#666}
+</style></head><body>
+<header><b>Mobile preview</b>
+<button data-p="/">Home</button><button data-p="/about/">About</button><button data-p="/contact/">Contact</button>
+<button data-p="/creativeprocess/">Creative Process</button><button data-p="/crystalchan/apple/">Apple</button>
+<button data-p="/crystalchan/dr-barbara-sturm/">Dr. Barbara Sturm</button><button data-p="/crystalchan/aura-reality/">Aura Reality</button>
+<button data-p="/crystalchan/shophouse/">Shophouse</button><button data-p="/crystalchan/kids-tv-shows/">Moonbug</button>
+<button data-p="/crystalchan/nexusstudios/">Nexus Studios</button>
+<button id="rl">↻ Replay</button></header>
+<div class="stage">
+<div class="dev"><div class="phone"><iframe id="f1" width="390" height="844" title="iPhone"></iframe></div><small>iPhone 390 × 844</small></div>
+<div class="dev"><div class="tab"><iframe id="f2" width="768" height="1024" title="iPad"></iframe></div><small>iPad 768 × 1024</small></div>
+</div>
+<script>
+var bs=document.querySelectorAll('button[data-p]'),f=[document.getElementById('f1'),document.getElementById('f2')];
+function go(p){bs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});f.forEach(function(x){x.src=p});history.replaceState(null,'','#'+p)}
+bs.forEach(function(b){b.onclick=function(){go(b.dataset.p)}});
+document.getElementById('rl').onclick=function(){f.forEach(function(x){x.contentWindow.location.reload()})};
+go(location.hash.slice(1)||'/');
+</script></body></html>
