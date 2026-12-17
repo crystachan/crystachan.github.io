@@ -52,7 +52,7 @@
     el.classList.remove('anim-pending', 'ga-pending');
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -98,13 +98,15 @@
         j++;
       }
       if (!ok) return;
-      var wait = (e._rule ? Math.max(seqLast + SEQ_GAP, seqEnd + 30) : seqLast + SEQ_GAP) - performance.now();
+      var wait = (e._rule ? Math.max(seqLast + SEQ_GAP, Math.min(seqEnd + 30, seqLast + RULE_MAX)) : seqLast + SEQ_GAP) - performance.now();
+      // the visitor is scrolling faster than the cascade: catch up rather than let things show late
+      if (r.top < innerHeight * 0.3 && !e._rule) wait = 0;
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
       seqLast = performance.now();
       for (; seqI < j; seqI++) { release(seq[seqI]); seqEnd = Math.max(seqEnd, seqLast + motionMs(seq[seqI])); }
     }
   }
-  if (seqOn) addEventListener('scroll', function () { pump(); }, { passive: true });
+  if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * 0.3) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
@@ -118,17 +120,19 @@
       var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item, .embed-box') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
         var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
-        img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 5000);
+        img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 1500);
         if (img.loading === 'lazy') img.loading = 'eager';
       } else if (el.matches('.embed-box') && el.querySelector('iframe') && !el.querySelector('.vthumb')) {
         // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
         var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
         // the player paints its own preview a moment after it loads; slide up once that is showing
-        fr.addEventListener('load', function () { setTimeout(go2, 900); }); setTimeout(go2, 4500);
+        if (fr._ld) setTimeout(go2, 300); else { fr.addEventListener('load', function () { setTimeout(go2, 600); }); setTimeout(go2, 1500); }
         if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
   }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
+  // note players that finish loading before they scroll into view, so they are not waited on again
+  [].forEach.call(document.querySelectorAll('.embed-box iframe'), function (f) { f.addEventListener('load', function () { f._ld = true; }); });
   els.forEach(function (el) { io.observe(el); });
 })();
 
