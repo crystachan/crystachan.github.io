@@ -458,3 +458,24 @@ document.addEventListener('transitionend', function (e) {
   run();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
 })();
+
+// Squarespace-style round play button in the middle of click-to-play videos (hidden while playing)
+(function () {
+  document.querySelectorAll('video.native-video[controls]:not([data-autoplay])').forEach(function (v) {
+    var host = v.parentElement; if (!host) return;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'vplay'; b.setAttribute('aria-label', 'Play video');
+    host.appendChild(b);
+    function place() {
+      var w = v.offsetWidth, h = v.offsetHeight, d = Math.max(44, Math.min(96, Math.round(Math.min(w, h * 1.6) * 0.122)));
+      b.style.width = b.style.height = d + 'px';
+      b.style.left = (v.offsetLeft + w / 2) + 'px'; b.style.top = (v.offsetTop + h / 2) + 'px';
+    }
+    b.addEventListener('click', function (e) { e.preventDefault(); var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    v.addEventListener('play', function () { b.classList.add('off'); });
+    v.addEventListener('pause', function () { b.classList.remove('off'); });
+    v.addEventListener('ended', function () { b.classList.remove('off'); });
+    v.addEventListener('loadedmetadata', place);
+    addEventListener('resize', place); place(); setTimeout(place, 600);
+  });
+})();
