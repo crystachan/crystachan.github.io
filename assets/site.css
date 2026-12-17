@@ -133,7 +133,7 @@ body.menu-open .site-header{position:fixed;top:0;left:0;right:0}
 }
 
 /* ---------- prev/next ---------- */
-.item-pagination{display:flex;justify-content:space-between;align-items:center;padding:3vw 6vw}
+.item-pagination{position:relative;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:3vw 6vw}   /* above any page block that runs into it */
 .pag-link{display:flex;align-items:center;gap:25px;text-decoration:none;color:#000}
 .pag-link svg{flex:none;width:18px;height:32px;stroke:#000;stroke-width:1.2}
 .pag-title{display:block;font-size:calc(18px + 1.32 * min(1vw, 15px));line-height:1;max-width:33vw}
@@ -237,3 +237,7 @@ main{transition:opacity .25s ease}
 .fe-block.anim-appear:has(> .horizontalrule-block){transform-origin:0 50%}
 :root:not(.seq-measure):not(.ov-measure) .fe-block.fe-block.anim-pending:has(> .horizontalrule-block){transform:var(--bt,translate(0,0)) scaleX(0.001)!important;opacity:var(--bo,1)!important}
 .fe-block.anim-appear:has(> .horizontalrule-block){transition-property:transform!important;transition-duration:.8s!important;transition-timing-function:cubic-bezier(.65,0,.35,1)!important}
+
+/* No black edges: Safari can paint a thin dark line along a video's edge (rounding, or dark edge pixels in the file).
+   Enlarge each video 2% and trim the same amount, so it still fills exactly its own box. */
+video.native-video{scale:1.02;clip-path:inset(1%)}

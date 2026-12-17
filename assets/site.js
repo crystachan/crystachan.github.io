@@ -225,6 +225,21 @@
     if(!w||!base){t.style.removeProperty('font-size');return;}
     var fs=Math.floor(200*cw/w)/10;
     fs=Math.min(Math.max(fs,base*0.8),base*1.25);
+    // section numbers (01., 02. ...): one size for all of them. Sized as if every number read "00.",
+    // so a narrow "1" isn't blown up, and on phones the same size on every page.
+    var tx=(t.textContent||'').trim();
+    if(/^\d\d\.$/.test(tx)&&!/[?&]nonum\b/.test(location.search)){
+      var tn=null;for(var c=t.firstChild;c;c=c.nextSibling)if(c.nodeType===3&&c.data.trim()){tn=c;break;}
+      if(tn){var old=tn.data;t.style.setProperty('font-size','100px','important');var wa=t.getBoundingClientRect().width;tn.data=old.replace(/\d\d\./,'00.');var w0=t.getBoundingClientRect().width;tn.data=old;
+        if(wa&&w0)fs=fs*wa/w0;}
+      if(innerWidth<768){var fe=k.closest('.fe-block'),m=fe&&getComputedStyle(fe).getPropertyValue('--bt').match(/scale\(([\d.]+)/),sc=m?parseFloat(m[1]):1;
+        fs=0.0616*innerWidth/sc;}
+    }
+    // small capitals labels above a section ("SELECTED DIGITAL CAMPAIGNS", "VERTICAL SOCIAL CONTENT · 9:16"): one size on phones too
+    else if(innerWidth<768&&/[A-Z]{3}/.test(tx)&&tx===tx.toUpperCase()&&tx.length>8&&!/[?&]nonum\b/.test(location.search)){
+      var fe2=k.closest('.fe-block'),m2=fe2&&getComputedStyle(fe2).getPropertyValue('--bt').match(/scale\(([\d.]+)/),sc2=m2?parseFloat(m2[1]):1;
+      fs=0.0252*innerWidth/sc2;
+    }
     t.style.setProperty('font-size',fs+'px','important');
   }
   function fit(){els.forEach(fitOne);}
@@ -350,6 +365,73 @@ document.addEventListener('transitionend', function (e) {
     [].forEach.call(document.querySelectorAll('.ov-moved'), function (e) { e.style.top = ''; e.classList.remove('ov-moved'); });
     [].forEach.call(document.querySelectorAll('.ov-grown'), function (e) { e.style.marginBottom = ''; e.classList.remove('ov-grown'); });
     [].forEach.call(document.querySelectorAll('.ov-shrunk'), function (e) { e.style.scale = ''; e.style.transformOrigin = ''; e.classList.remove('ov-shrunk'); });
+    [].forEach.call(document.querySelectorAll('.td-x'), function (e) { e.style.left = ''; e.classList.remove('td-x'); });
+    [].forEach.call(document.querySelectorAll('[data-tg]'), function (e) { e.removeAttribute('data-tg'); });
+    [].forEach.call(document.querySelectorAll('.td-m'), function (e) { e.style.margin = ''; e.classList.remove('td-m'); });
+  }
+  /* Tidy: every numbered (or labelled) project section uses the same left edge and the same spacing:
+     label, title, (subtitle), tag pills, paragraph. On phones the picture or video below follows at a set distance too. */
+  function tidy() {
+    var para = parseFloat(getComputedStyle(document.body).fontSize) || 16;
+    var main = document.querySelector('main p'); if (main) para = parseFloat(getComputedStyle(main).fontSize) || para;
+    var G = { title: .25 * para, sub: .6 * para, pills: .85 * para, para: 1.2 * para, after: 1.6 * para };
+    var phone = innerWidth <= 767, tgN = 0;
+    function sticky(el) { return getComputedStyle(el).position === 'sticky'; }   // sticky blocks read top/left as stick points, so they move by margin
+    function move(x, dy) {
+      if (Math.abs(dy) < .5) return;
+      if (sticky(x.el)) { x.el.style.marginTop = ((parseFloat(x.el.style.marginTop) || 0) + dy) + 'px'; x.el.style.marginBottom = ((parseFloat(x.el.style.marginBottom) || 0) - dy) + 'px'; x.el.classList.add('td-m'); }
+      else { x.el.style.top = ((parseFloat(x.el.style.top) || 0) + dy) + 'px'; x.el.classList.add('ov-moved'); }
+      x.c.t += dy; x.c.b += dy;
+    }
+    [].forEach.call(document.querySelectorAll('.fluid-engine'), function (fl) {
+      var blocks = [].filter.call(fl.children, function (b) { return b.classList.contains('fe-block') && b.offsetParent; });
+      var info = blocks.map(function (b) {
+        var c = content(b); if (!c) return null;
+        var txt = c.text ? (b.innerText || '').trim() : '';
+        var fs = 0; [].forEach.call(b.querySelectorAll('p,h1,h2,h3,h4,span,strong,em'), function (e) { if ((e.textContent || '').trim()) fs = Math.max(fs, parseFloat(getComputedStyle(e).fontSize) || 0); });
+        return { el: b, c: c, txt: txt, fs: fs, hr: !!b.querySelector('hr'), media: !c.text && (c.b - c.t) > 90 };
+      }).filter(Boolean);
+      var labels = info.filter(function (x) { return /^\d\d\.$/.test(x.txt); });
+      labels.forEach(function (n) {
+        var col = info.filter(function (x) { return x !== n && x.c.t >= n.c.t - 4 && x.c.t < n.c.t + 700 && x.c.l > n.c.l - 60 && x.c.l < n.c.l + 250 && x.c.r > n.c.l + 20; })
+          .sort(function (a, b) { return a.c.t - b.c.t; });
+        var g = [n], kinds = ['label'], seenPara = false;
+        for (var i = 0; i < col.length; i++) {
+          var x = col[i]; if (x.hr || x.media || /^\d\d\.$/.test(x.txt)) break;
+          var lines = x.c.text ? x.c.boxes.length : 0, kind;
+          if (!x.c.text) kind = 'pills';
+          else if (kinds.length === 1) kind = 'title';            // the first words under the number are the project's name
+          else if (x.txt.length < 60 && x.txt.indexOf('\n') < 0 && !seenPara && kinds.indexOf('title') >= 0 && kinds.indexOf('pills') < 0) kind = 'sub';
+          else kind = 'para';
+          if (kind === 'pills' && seenPara) break;            // pictures after the text belong to the gallery
+          g.push(x); kinds.push(kind); if (kind === 'para') { seenPara = true; break; }
+        }
+        if (g.length < 2) return;
+        if (window.__tdLog) window.__tdLog.push(g.map(function (x, i) { return kinds[i] + ':' + Math.round(x.c.t) + '-' + Math.round(x.c.b) + ':' + x.txt.slice(0, 12); }).join(' | ') + ' para=' + para);
+        var tg = 'g' + (++tgN); g.forEach(function (x) { x.el.setAttribute('data-tg', tg); });
+        // one left edge: the paragraph's (or the title's)
+        var ref = g[kinds.indexOf('para')] || g[kinds.indexOf('title')] || g[1], L = ref.c.l;
+        if (phone) { var lg = document.querySelector('.site-title'); if (lg) { var ll = lg.getBoundingClientRect().left; if (Math.abs(ll - L) < 40) L = ll; } }   // phones: the page's own text edge, the same as the logo's
+        g.forEach(function (x) { var dx = L - x.c.l; if (Math.abs(dx) > .5 && Math.abs(dx) < 40) { var pr = sticky(x.el) ? 'marginLeft' : 'left'; x.el.style[pr] = ((parseFloat(x.el.style[pr]) || 0) + dx) + 'px'; if (pr === 'marginLeft') x.el.style.marginRight = ((parseFloat(x.el.style.marginRight) || 0) - dx) + 'px'; x.el.classList.add(pr === 'left' ? 'td-x' : 'td-m'); x.c.l += dx; x.c.r += dx; } });
+        // one rhythm, top to bottom
+        var oldBottom = g[g.length - 1].c.b;
+        for (var k = 1; k < g.length; k++) {
+          var gap = kinds[k] === 'title' ? G.title : kinds[k] === 'sub' ? G.sub : kinds[k] === 'pills' ? G.pills : G.para;
+          if (kinds[k] === 'pills' && kinds[k - 1] === 'para') gap = G.pills;
+          move(g[k], g[k - 1].c.b + gap - g[k].c.t);
+        }
+        // phones: what follows the text (video, pictures, the next line) keeps the same distance, and so does everything after it
+        if (phone) {
+          var last = g[g.length - 1], rest = info.filter(function (x) { return g.indexOf(x) < 0 && x.c.t >= oldBottom - 2; });
+          if (!rest.length) return;
+          var next = rest.reduce(function (a, b) { return a.c.t < b.c.t ? a : b; });
+          var dy = last.c.b + G.after - next.c.t;
+          if (Math.abs(dy) < .5 || next.hr) return;
+          rest.forEach(function (x) { move(x, dy); });
+          fl.style.marginBottom = ((parseFloat(fl.style.marginBottom) || 0) + dy) + 'px'; fl.classList.add('ov-grown');
+        }
+      });
+    });
   }
   function pass() {
     var changed = false;
@@ -360,6 +442,7 @@ document.addEventListener('transitionend', function (e) {
         if (i === j) continue; var A = info[i], B = info[j];
         if (!A.c.text) continue;                       // only overlaps that involve text
         if (B.c.text && j < i) continue;               // text/text: look at each pair once
+        if (A.el.getAttribute('data-tg') && A.el.getAttribute('data-tg') === B.el.getAttribute('data-tg')) continue;   // already spaced by tidy()
         var h = hit(A.c, B.c); if (!h) continue;
         // the item that starts higher stays; if text and a picture start at about the same height, the text stays
         var upper = A.c.t <= B.c.t ? A : B;
@@ -397,11 +480,12 @@ document.addEventListener('transitionend', function (e) {
     var root = document.documentElement;
     root.classList.add('ov-hold', 'ov-measure');
     reset();
+    if (!/[?&]notidy\b/.test(location.search)) try { tidy(); } catch (e) { if (window.__ovDebug) console.log(e); }
     for (var k = 0; k < 40 && pass(); k++) {}
     root.classList.remove('ov-measure'); void root.offsetHeight;   // settle back without starting transitions
     requestAnimationFrame(function () { root.classList.remove('ov-hold'); busy = false; });
   }
-  window.__ovRun = run; window.__ovContent = content; window.__ovHit = hit;
+  window.__ovRun = run; window.__ovContent = content; window.__ovHit = hit; window.__ovTidy = tidy; window.__ovReset = reset; window.__ovPass = pass;
   var t; function later() { clearTimeout(t); t = setTimeout(run, 150); }
   if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
