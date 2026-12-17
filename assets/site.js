@@ -25,6 +25,7 @@
     // Squarespace's block slide-ins start alongside its staggered text fades, about 0.3s in
     waiting.forEach(function (el) { if (el.classList.contains('anim-pending')) setTimeout(function () { unpend(el); }, 300); else unpend(el); });
     waiting = [];
+    if (seqOn) setTimeout(pump, 0);
   }
   var fr = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   fr.then(function () { setTimeout(go, 400); });
@@ -48,7 +49,7 @@
     el.classList.remove('anim-pending', 'ga-pending');
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/(kids-tv-shows|nexusstudios)/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160;
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -61,20 +62,43 @@
     seq = meas
       .sort(function (a, b) { return Math.abs(a.t - b.t) > 24 ? a.t - b.t : a.l - b.l; })
       .map(function (o, i) { o.e._seq = i; o.e.style.setProperty('--gd', '0s'); o.e.style.setProperty('--dly', '0s'); return o.e; });
+    // images/videos side by side on one row come in together; a divider line waits until the text above has settled
+    var isMedia = function (e) { return e.matches('img, video, .fluid-image-container, .classic-image, .embed-box, .video-wrap') || !!e.querySelector('img, video, iframe, .vthumb'); };
+    seq.forEach(function (e, i) {
+      e._rule = !!(e.matches('.horizontalrule-block') || e.querySelector('.horizontalrule-block'));
+      var p = seq[i - 1];
+      e._row = (p && isMedia(e) && isMedia(p) && !p._rule && Math.abs(meas[i].t - meas[i - 1].t) < 30) ? p._row : i;
+    });
+    meas.sort(function (a, b) { return a.e._seq - b.e._seq; });
+  }
+  var seqEnd = 0;
+  // how long an element's slide/fade takes (longest transition, delay included)
+  function motionMs(e) {
+    var cs = getComputedStyle(e), d = cs.transitionDuration.split(','), l = cs.transitionDelay.split(','), m = 0;
+    d.forEach(function (x, i) { m = Math.max(m, (parseFloat(x) + parseFloat(l[i % l.length] || 0)) * 1000); });
+    return m || 800;
   }
   function release(e) { e._seqGo = true; unpend(e); (e._kids || []).forEach(function (k) { k.style.setProperty('--gd', '0s'); k.style.setProperty('--dly', '0s'); k._seqHold = false; unpend(k); }); }
   function pump() {
-    if (seqTimer) return;
+    if (seqTimer || !ready) return;
     while (seqI < seq.length) {
       var e = seq[seqI];
       if (!e.classList.contains('ga-pending') && !e.classList.contains('anim-pending')) { seqI++; continue; }
       var r = e.getBoundingClientRect();
       // hidden at this screen size, or already scrolled past: no reason to hold the rest back
       if (!e.getClientRects().length || (!r.width && !r.height) || r.bottom < 0) { seqI++; release(e); continue; }
-      if (!seqReady[seqI]) return;
-      var wait = seqLast + SEQ_GAP - performance.now();
+      // the whole row (everything sharing this row id) must be ready before any of it shows
+      var j = seqI, ok = true;
+      while (j < seq.length && seq[j]._row === e._row) {
+        var x = seq[j], xr = x.getBoundingClientRect();
+        if (!seqReady[j] && x.getClientRects().length && (xr.width || xr.height) && xr.bottom >= 0) { ok = false; break; }
+        j++;
+      }
+      if (!ok) return;
+      var wait = (e._rule ? Math.max(seqLast + SEQ_GAP, seqEnd + 30) : seqLast + SEQ_GAP) - performance.now();
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
-      seqLast = performance.now(); seqI++; release(e);
+      seqLast = performance.now();
+      for (; seqI < j; seqI++) { release(seq[seqI]); seqEnd = Math.max(seqEnd, seqLast + motionMs(seq[seqI])); }
     }
   }
   if (seqOn) addEventListener('scroll', function () { pump(); }, { passive: true });
@@ -88,11 +112,16 @@
       if (!e.isIntersecting) return;
       var el = e.target; io.unobserve(el);
       // like Squarespace, an image waits until it has loaded so the fade-up is actually seen
-      var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item') ? el.querySelector('img') : null);
+      var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item, .embed-box') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
         var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
         img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 5000);
         if (img.loading === 'lazy') img.loading = 'eager';
+      } else if (el.matches('.embed-box') && el.querySelector('iframe') && !el.querySelector('.vthumb')) {
+        // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
+        var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
+        fr.addEventListener('load', go2); setTimeout(go2, 4000);
+        if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
   }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
@@ -399,4 +428,33 @@ document.addEventListener('transitionend', function (e) {
     t.addEventListener('click', function () { play(t); });
     t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(t); } });
   });
+})();
+
+// Homepage: the intro text, About button and "Selected Work" heading start on the same line as the name (all widths)
+(function () {
+  var logo = document.querySelector('.site-title');
+  if (!logo || !document.querySelector('.portfolio-grid')) return;
+  var ids = ['dce3fc686f198d525a14', '551e49af10610b45f8ba', 'c4f98bc660654f1cedd1', 'yui_3_17_2_1_1795576187444_1352', '49981a725abdc96bef86'];
+  // where the visible content starts on screen: the button's edge, or the first line of text
+  function contentLeft(b) {
+    var a = b.querySelector('a.btn, .sqs-block-button-element');
+    if (a) return a.getBoundingClientRect().left;
+    var w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) { if (n.textContent.trim() && !n.parentElement.closest('style')) {
+      var r = document.createRange(); r.selectNodeContents(n); var c = r.getClientRects()[0]; if (c) return c.left;
+    } }
+    return b.getBoundingClientRect().left;
+  }
+  function run() {
+    var target = logo.getBoundingClientRect().left;
+    ids.forEach(function (id) {
+      var b = document.querySelector('.fe-block-' + id); if (!b) return;
+      var cur = parseFloat(b.style.left) || 0;
+      var d = Math.round(cur + target - contentLeft(b));
+      b.style.position = 'relative'; b.style.left = d + 'px';
+    });
+  }
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 100); });
+  run();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
 })();
