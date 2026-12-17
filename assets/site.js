@@ -472,7 +472,7 @@ document.addEventListener('transitionend', function (e) {
 
 // Squarespace-style round play button in the middle of click-to-play videos (hidden while playing)
 (function () {
-  document.querySelectorAll('video.native-video[controls]:not([data-autoplay])').forEach(function (v) {
+  document.querySelectorAll('video.native-video:not([data-autoplay])').forEach(function (v) {
     var host = v.parentElement; if (!host) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'vplay'; b.setAttribute('aria-label', 'Play video');
@@ -483,9 +483,17 @@ document.addEventListener('transitionend', function (e) {
       b.style.left = (v.offsetLeft + w / 2) + 'px'; b.style.top = (v.offsetTop + h / 2) + 'px';
     }
     b.addEventListener('click', function (e) { e.preventDefault(); var p = v.play(); if (p && p.catch) p.catch(function () {}); });
-    v.addEventListener('play', function () { b.classList.add('off'); });
-    v.addEventListener('pause', function () { b.classList.remove('off'); });
-    v.addEventListener('ended', function () { b.classList.remove('off'); });
+    // Safari darkens the whole picture while its own controls show on a paused video, so (like Squarespace's
+    // player) the browser controls only appear once the film is playing; the round button starts it
+    var over = false, ht = 0;
+    v.controls = false; v.style.cursor = 'pointer';
+    function rest() { clearTimeout(ht); ht = setTimeout(function () { if (v.paused && !over && !v.seeking) v.controls = false; }, over ? 0 : 1800); }
+    v.addEventListener('click', function (e) { if (!v.controls && v.paused) { e.preventDefault(); var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
+    v.addEventListener('mouseenter', function () { over = true; });
+    v.addEventListener('mouseleave', function () { over = false; if (v.paused) rest(); });
+    v.addEventListener('play', function () { clearTimeout(ht); v.controls = true; b.classList.add('off'); });
+    v.addEventListener('pause', function () { b.classList.remove('off'); rest(); });
+    v.addEventListener('ended', function () { b.classList.remove('off'); over = false; rest(); });
     v.addEventListener('loadedmetadata', place);
     addEventListener('resize', place); place(); setTimeout(place, 600);
   });
