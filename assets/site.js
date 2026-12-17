@@ -42,8 +42,15 @@
       if (lb1 && !lb1.classList.contains('ga-pending')) { el.classList.add('ga-noslide'); el.style.transition = 'none'; void el.offsetWidth; el.style.transition = ''; }
       else { el.dataset.moving = '1'; setTimeout(function () { delete el.dataset.moving; }, (parseFloat(getComputedStyle(el).getPropertyValue('--gd')) || 0) * 1000 + 850); }
     }
+    // homepage Selected Work: tiles that come into view together fall in one after another, like dominoes
+    if (el.classList.contains('dom')) {
+      var now = performance.now(), at = Math.max(now, domNext);
+      domNext = at + 140;
+      el.style.setProperty('--gd', ((at - now) / 1000).toFixed(2) + 's');
+    }
     el.classList.remove('anim-pending', 'ga-pending');
   }
+  var domNext = 0;
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
@@ -54,7 +61,7 @@
       if (!e.isIntersecting) return;
       var el = e.target; io.unobserve(el);
       // like Squarespace, an image waits until it has loaded so the fade-up is actually seen
-      var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image') ? el.querySelector('img') : null);
+      var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
         var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
         img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 5000);
@@ -350,4 +357,19 @@ document.addEventListener('transitionend', function (e) {
   var vids = document.querySelectorAll('video');
   vids.forEach(function (v) { check(v); v.addEventListener('loadedmetadata', function () { check(v); }); });
   var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { vids.forEach(check); }, 150); });
+})();
+
+// Custom video thumbnails (as on Squarespace): the player loads and starts when the thumbnail is clicked
+(function () {
+  function play(t) {
+    var tpl = t.querySelector('template'); if (!tpl) return;
+    var f = tpl.content.querySelector('iframe').cloneNode(true);
+    f.src = f.src + (f.src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1';
+    f.removeAttribute('loading');
+    t.replaceWith(f);
+  }
+  document.querySelectorAll('.vthumb').forEach(function (t) {
+    t.addEventListener('click', function () { play(t); });
+    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(t); } });
+  });
 })();
