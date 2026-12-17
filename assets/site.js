@@ -42,15 +42,42 @@
       if (lb1 && !lb1.classList.contains('ga-pending')) { el.classList.add('ga-noslide'); el.style.transition = 'none'; void el.offsetWidth; el.style.transition = ''; }
       else { el.dataset.moving = '1'; setTimeout(function () { delete el.dataset.moving; }, (parseFloat(getComputedStyle(el).getPropertyValue('--gd')) || 0) * 1000 + 850); }
     }
-    // homepage Selected Work: tiles that come into view together fall in one after another, like dominoes
-    if (el.classList.contains('dom')) {
-      var now = performance.now(), at = Math.max(now, domNext);
-      domNext = at + 140;
-      el.style.setProperty('--gd', ((at - now) / 1000).toFixed(2) + 's');
-    }
+    // Moonbug / Nexus: strictly top to bottom (left to right within a row): nothing appears before what is above it
+    if (el._seqHold) return;
+    if (seqOn && el._seq !== undefined && !el._seqGo) { seqReady[el._seq] = true; pump(); return; }
     el.classList.remove('anim-pending', 'ga-pending');
   }
   var domNext = 0;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/(kids-tv-shows|nexusstudios)/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 180 : 160;
+    if (seqOn) {
+    var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
+    // something nested inside another fading block comes in with it, not as a separate step
+    var top = cand.filter(function (e) { return !cand.some(function (a) { return a !== e && a.contains(e); }); });
+    cand.forEach(function (e) { if (top.indexOf(e) < 0) { var a = top.filter(function (t) { return t.contains(e); })[0]; if (a) { (a._kids = a._kids || []).push(e); e._seqHold = true; } } });
+    // order by where things sit once settled (their start offsets switched off while measuring)
+    document.documentElement.classList.add('seq-measure');
+    var meas = top.map(function (e) { var r = e.getBoundingClientRect(); return { e: e, t: r.top + scrollY, l: r.left }; });
+    document.documentElement.classList.remove('seq-measure');
+    seq = meas
+      .sort(function (a, b) { return Math.abs(a.t - b.t) > 24 ? a.t - b.t : a.l - b.l; })
+      .map(function (o, i) { o.e._seq = i; o.e.style.setProperty('--gd', '0s'); o.e.style.setProperty('--dly', '0s'); return o.e; });
+  }
+  function release(e) { e._seqGo = true; unpend(e); (e._kids || []).forEach(function (k) { k.style.setProperty('--gd', '0s'); k.style.setProperty('--dly', '0s'); k._seqHold = false; unpend(k); }); }
+  function pump() {
+    if (seqTimer) return;
+    while (seqI < seq.length) {
+      var e = seq[seqI];
+      if (!e.classList.contains('ga-pending') && !e.classList.contains('anim-pending')) { seqI++; continue; }
+      var r = e.getBoundingClientRect();
+      // hidden at this screen size, or already scrolled past: no reason to hold the rest back
+      if (!e.getClientRects().length || (!r.width && !r.height) || r.bottom < 0) { seqI++; release(e); continue; }
+      if (!seqReady[seqI]) return;
+      var wait = seqLast + SEQ_GAP - performance.now();
+      if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
+      seqLast = performance.now(); seqI++; release(e);
+    }
+  }
+  if (seqOn) addEventListener('scroll', function () { pump(); }, { passive: true });
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
