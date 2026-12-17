@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile preview</title>
 <style>
 body{margin:0;background:#ececec;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#222}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:16px}
+header{display:flex;padding-bottom:0!important;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:16px}
 header b{margin-right:8px}
 button{border:1px solid #bbb;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
 button.on{background:#222;color:#fff;border-color:#222}
@@ -22,11 +22,14 @@ small{color:#666}
 <button data-p="/crystalchan/shophouse/">Shophouse</button><button data-p="/crystalchan/kids-tv-shows/">Moonbug</button>
 <button data-p="/crystalchan/nexusstudios/">Nexus Studios</button>
 <button id="rl">↻ Replay</button></header>
+<header><b>Phone</b><button data-s="440x956" class="sz">iPhone 16 Pro Max (yours)</button><button data-s="393x852" class="sz">iPhone 16 / 15</button><button data-s="375x812" class="sz">iPhone mini / SE size</button></header>
 <div class="stage">
-<div class="dev"><div class="phone"><iframe id="f1" width="390" height="844" title="iPhone"></iframe></div><small>iPhone 390 × 844</small></div>
+<div class="dev"><div class="phone"><iframe id="f1" width="440" height="956" title="iPhone"></iframe></div><small id="pl">iPhone 440 × 956</small></div>
 <div class="dev"><div class="tab"><iframe id="f2" width="768" height="1024" title="iPad"></iframe></div><small>iPad 768 × 1024</small></div>
 </div>
 <script>
+var ss=document.querySelectorAll('button.sz');function sz(v){var a=v.split('x');var f1=document.getElementById('f1');f1.width=a[0];f1.height=a[1];document.getElementById('pl').textContent='iPhone '+a[0]+' × '+a[1];ss.forEach(function(b){b.classList.toggle('on',b.dataset.s===v)})}
+ss.forEach(function(b){b.onclick=function(){sz(b.dataset.s)}});sz('440x956');
 var bs=document.querySelectorAll('button[data-p]'),f=[document.getElementById('f1'),document.getElementById('f2')];
 function go(p){bs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});f.forEach(function(x){x.src=p});history.replaceState(null,'','#'+p)}
 bs.forEach(function(b){b.onclick=function(){go(b.dataset.p)}});
