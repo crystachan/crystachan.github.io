@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<html lang="en"><head><meta http-equiv="Cache-Control" content="no-cache"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile preview</title>
 <style>
 body{margin:0;background:#ececec;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#222}
@@ -31,7 +31,7 @@ small{color:#666}
 var ss=document.querySelectorAll('button.sz');function sz(v){var a=v.split('x');var f1=document.getElementById('f1');f1.width=a[0];f1.height=a[1];document.getElementById('pl').textContent='iPhone '+a[0]+' × '+a[1];ss.forEach(function(b){b.classList.toggle('on',b.dataset.s===v)})}
 ss.forEach(function(b){b.onclick=function(){sz(b.dataset.s)}});sz('440x956');
 var bs=document.querySelectorAll('button[data-p]'),f=[document.getElementById('f1'),document.getElementById('f2')];
-function go(p){bs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});f.forEach(function(x){x.src=p});history.replaceState(null,'','#'+p)}
+function go(p){bs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});f.forEach(function(x){x.src=p+(p.indexOf('?')<0?'?':'&')+'fresh='+Date.now()});history.replaceState(null,'','#'+p)}
 bs.forEach(function(b){b.onclick=function(){go(b.dataset.p)}});
 document.getElementById('rl').onclick=function(){f.forEach(function(x){x.contentWindow.location.reload()})};
 go(location.hash.slice(1)||'/');
