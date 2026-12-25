@@ -250,9 +250,16 @@ video.native-video{scale:1.02;clip-path:inset(1%)}
   .fe-block-c4f98bc660654f1cedd1 .sqs-html-content{max-width:var(--hw,100%)}
   /* About me button: bigger words, shorter pill, still starting at the text edge */
   .fe-block-yui_3_17_2_1_1795576187444_1352 .button-wrap{justify-content:flex-start}
-  .fe-block-yui_3_17_2_1_1795576187444_1352 .btn{width:72%!important;font-size:22px!important}
+  .fe-block-yui_3_17_2_1_1795576187444_1352 .btn{width:60%!important;height:108%!important;font-size:22px!important}
   /* Selected Work: slightly bigger pictures, titles and spacing to match */
   .portfolio-grid{row-gap:58px}
   .grid-image{aspect-ratio:2.05/1}
   .portfolio-title{font-size:22px;margin-top:22px}
+}
+
+/* About me button: on hover only a slight grow of the button itself (Squarespace's version jumped much bigger and slid sideways) */
+@media (hover:hover){
+  .fe-block-yui_3_17_2_1_1795576187444_1352:hover{transform:var(--bt)!important}
+  .fe-block-yui_3_17_2_1_1795576187444_1352 .btn{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .2s}
+  .fe-block-yui_3_17_2_1_1795576187444_1352 .btn:hover{transform:scale(1.04)}
 }
