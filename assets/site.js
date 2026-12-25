@@ -550,7 +550,22 @@ document.addEventListener('transitionend', function (e) {
     } }
     return b.getBoundingClientRect().left;
   }
+  // phones: the paragraph is no wider than the (slightly smaller) headline, and sits the same distance under it as before
+  function phone() {
+    var h = document.querySelector('.fe-block-551e49af10610b45f8ba'), pa = document.querySelector('.fe-block-c4f98bc660654f1cedd1'), bt = document.querySelector('.fe-block-yui_3_17_2_1_1795576187444_1352');
+    if (!h || !pa) return;
+    [pa, bt].forEach(function (b) { if (b) b.style.marginTop = ''; });
+    pa.style.removeProperty('--hw');
+    if (innerWidth > 767 || /[?&]nohome\b/.test(location.search)) return;
+    var t = h.querySelector('[data-t="0"]') || h, r = document.createRange(); r.selectNodeContents(t);
+    var rs = [].slice.call(r.getClientRects()), w = 0, top = 1e9, bot = -1e9;
+    rs.forEach(function (q) { if (q.width > 1) { w = Math.max(w, q.right - rs[0].left); top = Math.min(top, q.top); bot = Math.max(bot, q.bottom); } });
+    if (w) pa.style.setProperty('--hw', Math.ceil(w + 2) + 'px');
+    var up = Math.round((bot - top) / .9 * .1);          // what the headline gave up in height
+    [pa, bt].forEach(function (b) { if (b) b.style.marginTop = (-up) + 'px'; });
+  }
   function run() {
+    phone();
     // phones and tablets keep Squarespace's own layout
     if (innerWidth <= 1024) { ids.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.left = ''; b.style.position = ''; } }); return; }
     var target = logo.getBoundingClientRect().left;

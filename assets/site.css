@@ -241,3 +241,18 @@ main{transition:opacity .25s ease}
 /* No black edges: Safari can paint a thin dark line along a video's edge (rounding, or dark edge pixels in the file).
    Enlarge each video 2% and trim the same amount, so it still fills exactly its own box. */
 video.native-video{scale:1.02;clip-path:inset(1%)}
+
+/* ---------- home page, phones: tidier proportions ---------- */
+@media (max-width:767px){
+  /* headline a touch smaller; the paragraph under it follows (smaller, and no wider than the headline) */
+  .fe-block-551e49af10610b45f8ba [data-t="0"]{font-size:calc(.9 * (16px + 2.28 * min(1vh, 9px)))!important}
+  .fe-block-c4f98bc660654f1cedd1 [data-t="0"]{font-size:15px!important}
+  .fe-block-c4f98bc660654f1cedd1 .sqs-html-content{max-width:var(--hw,100%)}
+  /* About me button: bigger words, shorter pill, still starting at the text edge */
+  .fe-block-yui_3_17_2_1_1795576187444_1352 .button-wrap{justify-content:flex-start}
+  .fe-block-yui_3_17_2_1_1795576187444_1352 .btn{width:72%!important;font-size:22px!important}
+  /* Selected Work: slightly bigger pictures, titles and spacing to match */
+  .portfolio-grid{row-gap:58px}
+  .grid-image{aspect-ratio:2.05/1}
+  .portfolio-title{font-size:22px;margin-top:22px}
+}
