@@ -240,7 +240,7 @@ main{transition:opacity .25s ease}
 
 /* No black edges: Safari can paint a thin dark line along a video's edge (rounding, or dark edge pixels in the file).
    Enlarge each video 2% and trim the same amount, so it still fills exactly its own box. */
-video.native-video{scale:1.02;clip-path:inset(1%)}
+video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the home loop was re-exported without edge lines, so it needs no crop */
 
 /* ---------- home page, phones: tidier proportions ---------- */
 @media (max-width:767px){
@@ -262,4 +262,11 @@ video.native-video{scale:1.02;clip-path:inset(1%)}
   .fe-block-yui_3_17_2_1_1795576187444_1352:hover{transform:var(--bt)!important}
   .fe-block-yui_3_17_2_1_1795576187444_1352 .btn{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .2s}
   .fe-block-yui_3_17_2_1_1795576187444_1352 .btn:hover{transform:scale(1.04)}
+}
+
+.vid-shield{position:absolute;inset:0;z-index:2;background:transparent}
+/* phones: the Selected Work list is very tall, so a 30% start offset (hundreds of pixels) made it show late; start just a little lower */
+@media (max-width:767px){
+  .portfolio-grid.ga-s.ga-pending{transform:translateY(min(30%, 60px))}
+  .portfolio-grid.ga,.portfolio-grid .ga{--gd:0s!important}
 }

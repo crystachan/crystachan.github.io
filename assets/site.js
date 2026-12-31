@@ -125,10 +125,10 @@
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
     return;
   }
-  var io = new IntersectionObserver(function (entries) {
+  function seen(entries, obs) {
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
-      var el = e.target; io.unobserve(el);
+      var el = e.target; obs.unobserve(el);
       // like Squarespace, an image waits until it has loaded so the fade-up is actually seen
       var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item, .embed-box') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
@@ -143,29 +143,68 @@
         if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
-  }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
+  }
+  var io = new IntersectionObserver(seen, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
+  // home page Selected Work: start fading in a little before it reaches the screen, so it is never late
+  var ioWork = new IntersectionObserver(seen, { rootMargin: '0px 0px 15% 0px', threshold: 0 });
+  var grid = document.querySelector('.portfolio-grid');
+  if (grid) {   // fetch the pictures once the page itself has loaded, so they are ready when the list comes up
+    var eager = function () { [].forEach.call(grid.querySelectorAll('img[loading="lazy"]'), function (i) { i.loading = 'eager'; }); };
+    if (document.readyState === 'complete') eager(); else addEventListener('load', function () { setTimeout(eager, 300); });
+  }
   // note players that finish loading before they scroll into view, so they are not waited on again
   [].forEach.call(document.querySelectorAll('.embed-box iframe'), function (f) { f.addEventListener('load', function () { f._ld = true; }); });
-  els.forEach(function (el) { io.observe(el); });
+  els.forEach(function (el) { (el.closest('.portfolio-grid') ? ioWork : io).observe(el); });
 })();
 
-// Autoplaying background videos: muted, and only play while visible
+// Autoplaying background videos (home page loop): muted, no controls, and they keep playing.
+// Safari can refuse or pause a muted loop on its own (page still fading in, Low Power Mode, coming back to
+// the page from the menu), so keep asking until it really plays, and ask again on every tap or click.
 (function () {
-  var vids = document.querySelectorAll('video[data-autoplay]');
-  function tryPlay(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-  vids.forEach(function (v) { v.muted = true; v.defaultMuted = true; v.controls = false; tryPlay(v); });
-  // Phones can hold autoplay back (e.g. Low Power Mode): start as soon as the visitor touches or scrolls
-  function kick() { vids.forEach(function (v) { if (v.paused && v._inView !== false) tryPlay(v); }); }
-  ['touchstart', 'scroll', 'click', 'keydown'].forEach(function (t) {
-    window.addEventListener(t, kick, { passive: true, once: true });
+  var vids = [].slice.call(document.querySelectorAll('video[data-autoplay]'));
+  if (!vids.length) return;
+  function setup(v) {
+    v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.loop = true; v.autoplay = true;
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.controls = false; v.removeAttribute('controls');
+    v.disablePictureInPicture = true; v.setAttribute('disablepictureinpicture', '');
+    v.disableRemotePlayback = true; v.setAttribute('disableremoteplayback', ''); v.setAttribute('x-webkit-airplay', 'deny');
+    v.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback');
+    v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
+    // a clear layer on top, so a tap never reaches the video and can't bring up the browser's own play/pause button
+    var host = v.parentElement;
+    if (host && !host.querySelector('.vid-shield')) {
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      var sh = document.createElement('div'); sh.className = 'vid-shield'; sh.setAttribute('aria-hidden', 'true'); host.appendChild(sh);
+    }
+  }
+  function tryPlay(v) {
+    if (!v.paused || v._inView === false || document.hidden) return;
+    v.muted = true; v.controls = false;
+    if (v.readyState === 0 && v.networkState !== 2) { try { v.load(); } catch (e) {} }
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  function all() { vids.forEach(tryPlay); }
+  vids.forEach(function (v) {
+    setup(v); tryPlay(v);
+    ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach(function (t) { v.addEventListener(t, function () { tryPlay(v); }); });
+    // the browser paused it by itself (there are no controls, so it wasn't the visitor): start again
+    v.addEventListener('pause', function () { if (!v.ended) setTimeout(function () { tryPlay(v); }, 250); });
+    v.addEventListener('ended', function () { v.currentTime = 0; tryPlay(v); });
+    v.addEventListener('play', function () { v.controls = false; });
   });
+  // any tap, click, key or scroll is a fresh chance (Low Power Mode only lets video start after one)
+  ['touchend', 'pointerup', 'click', 'keydown', 'scroll'].forEach(function (t) { window.addEventListener(t, all, { passive: true }); });
+  // back on the page (from the menu, another tab, or Safari's back/forward memory)
+  window.addEventListener('pageshow', function () { vids.forEach(setup); all(); setTimeout(all, 300); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) all(); });
+  window.addEventListener('focus', all);
+  window.addEventListener('load', all);
+  // and a gentle check every second, in case Safari let it stall
+  setInterval(all, 1000);
   if (!('IntersectionObserver' in window)) return;
   var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      var v = e.target;
-      v._inView = e.isIntersecting;
-      if (e.isIntersecting) tryPlay(v);
-    });
+    entries.forEach(function (e) { var v = e.target; v._inView = e.isIntersecting; if (e.isIntersecting) tryPlay(v); });
   });
   vids.forEach(function (v) { io.observe(v); });
 })();
