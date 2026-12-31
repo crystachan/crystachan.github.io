@@ -272,3 +272,9 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
 }
 /* About page, phones: the list of skills at the top starts on the same edge as the heading below it */
 @media (max-width:767px){.fe-block-yui_3_17_2_1_1795530728878_3204{--bt:translate(0px,0px)!important}}
+.m-br{display:none}
+@media (max-width:767px){
+  .m-br{display:inline}.m-sep{display:none}
+  .fe-block-yui_3_17_2_1_1795530728878_3204 p,.fe-block-yui_3_17_2_1_1795530728878_3204 .sqsrte-scaled-text{line-height:0!important}
+  .fe-block-yui_3_17_2_1_1795530728878_3204 [data-t="3"]{line-height:1.55!important}
+}
