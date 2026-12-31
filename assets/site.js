@@ -602,8 +602,26 @@ document.addEventListener('transitionend', function (e) {
     var up = Math.round((bot - top) / .9 * .1);          // what the headline gave up in height
     [pa, bt].forEach(function (b) { if (b) b.style.marginTop = (-up) + 'px'; });
   }
+  // phones: a slightly smaller gap from the looping video down to "Selected Work"
+  function workGap() {
+    var hd = document.querySelector('.fe-block-49981a725abdc96bef86'), sec = document.querySelector('.portfolio-section'), vid = document.querySelector('video[data-autoplay]');
+    if (!hd || !sec || !vid) return;
+    hd.style.top = ''; sec.style.marginTop = '';
+    if (innerWidth > 767 || /[?&]nogap\b/.test(location.search)) return;   // phones only: desktop and tablet stay as they are
+    var root = document.documentElement, had = root.classList.contains('seq-measure'), hadM = root.classList.contains('ov-measure'), hadH = root.classList.contains('ov-hold');
+    root.classList.add('ov-hold', 'ov-measure', 'seq-measure');   // measure where things settle, not where they start their fade-up
+    var vb = vid.getBoundingClientRect().bottom, r = document.createRange(); r.selectNodeContents(hd.querySelector('em, h1, h2, h3, p') || hd);
+    var t = r.getBoundingClientRect(), g = sec.querySelector('.grid-image'), gt = g ? g.getBoundingClientRect().top : t.bottom + 40;
+    if (!had) root.classList.remove('seq-measure');
+    if (!hadM) { root.classList.remove('ov-measure'); void root.offsetHeight; }
+    if (!hadH) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
+    var want = 50, up = Math.max(0, (t.top - vb) - want);
+    var room = Math.max(0, Math.round((t.bottom - t.top) * .55) - (gt - t.bottom));   // pictures never crowd the heading
+    if (up) { hd.style.position = 'relative'; hd.style.top = (-up) + 'px'; }
+    if (up || room) sec.style.marginTop = (room - up) + 'px';
+  }
   function run() {
-    phone();
+    phone(); workGap();
     // every width: the label, headline, paragraph, About me button and "Selected Work" all start on the name's line
     var target = logo.getBoundingClientRect().left;
     ids.forEach(function (id) {
@@ -616,6 +634,8 @@ document.addEventListener('transitionend', function (e) {
   var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 100); });
   run();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  addEventListener('load', run);                         // the video's size is only known once it has loaded
+  var hv = document.querySelector('video[data-autoplay]'); if (hv) hv.addEventListener('loadedmetadata', run);
 })();
 
 // Squarespace-style round play button in the middle of click-to-play videos (hidden while playing)
