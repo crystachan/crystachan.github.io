@@ -181,7 +181,6 @@
   function tryPlay(v) {
     if (!v.paused || v._inView === false || document.hidden) return;
     v.muted = true; v.controls = false;
-    if (v.readyState === 0 && v.networkState !== 2) { try { v.load(); } catch (e) {} }
     var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
   function all() { vids.forEach(tryPlay); }
@@ -189,7 +188,7 @@
     setup(v); tryPlay(v);
     ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach(function (t) { v.addEventListener(t, function () { tryPlay(v); }); });
     // the browser paused it by itself (there are no controls, so it wasn't the visitor): start again
-    v.addEventListener('pause', function () { if (!v.ended) setTimeout(function () { tryPlay(v); }, 250); });
+    v.addEventListener('pause', function () { if (!v.ended) tryPlay(v); });
     v.addEventListener('ended', function () { v.currentTime = 0; tryPlay(v); });
     v.addEventListener('play', function () { v.controls = false; });
   });
@@ -200,8 +199,8 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) all(); });
   window.addEventListener('focus', all);
   window.addEventListener('load', all);
-  // and a gentle check every second, in case Safari let it stall
-  setInterval(all, 1000);
+  // and a check every half second, in case Safari let it stall (only asks to play; never restarts the download)
+  setInterval(all, 500);
   if (!('IntersectionObserver' in window)) return;
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { var v = e.target; v._inView = e.isIntersecting; if (e.isIntersecting) tryPlay(v); });
