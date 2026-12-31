@@ -28,7 +28,7 @@ small{color:#666}
 <div class="dev"><div class="tab"><iframe id="f2" width="768" height="1024" title="iPad"></iframe></div><small>iPad 768 × 1024</small></div>
 </div>
 <script>
-var ss=document.querySelectorAll('button.sz');function sz(v){var a=v.split('x');var f1=document.getElementById('f1');f1.width=a[0];f1.height=a[1];document.getElementById('pl').textContent='iPhone '+a[0]+' × '+a[1];ss.forEach(function(b){b.classList.toggle('on',b.dataset.s===v)})}
+var ss=document.querySelectorAll('button.sz');function sz(v){var a=v.split('x'),w=+a[0],h=+a[1],k=w/440;var f1=document.getElementById('f1');/* like the real site: smaller iPhones show the 440 layout scaled to fit */f1.width=440;f1.height=Math.round(h/k);f1.style.transformOrigin='0 0';f1.style.transform=k<1?'scale('+k+')':'';var ph=f1.parentNode;ph.style.width=w+'px';ph.style.height=h+'px';ph.style.overflow='hidden';document.getElementById('pl').textContent='iPhone '+a[0]+' × '+a[1];ss.forEach(function(b){b.classList.toggle('on',b.dataset.s===v)})}
 ss.forEach(function(b){b.onclick=function(){sz(b.dataset.s)}});sz('440x956');
 var bs=document.querySelectorAll('button[data-p]'),f=[document.getElementById('f1'),document.getElementById('f2')];
 function go(p){bs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});f.forEach(function(x){x.src=p+(p.indexOf('?')<0?'?':'&')+'fresh='+Date.now()});history.replaceState(null,'','#'+p)}
