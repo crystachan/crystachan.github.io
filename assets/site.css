@@ -270,3 +270,5 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .portfolio-grid.ga-s.ga-pending{transform:translateY(min(30%, 60px))}
   .portfolio-grid.ga,.portfolio-grid .ga{--gd:0s!important}
 }
+/* About page, phones: the list of skills at the top starts on the same edge as the heading below it */
+@media (max-width:767px){.fe-block-yui_3_17_2_1_1795530728878_3204{--bt:translate(0px,0px)!important}}

@@ -259,7 +259,9 @@
     t.style.removeProperty('font-size');
     var base=parseFloat(getComputedStyle(t).fontSize)||0;
     t.style.setProperty('font-size','20px','important');
+    var ws=t.style.whiteSpace;t.style.whiteSpace='nowrap';   // a long line must not wrap while it is measured, or it is made too big and runs off the page
     var w=t.getBoundingClientRect().width/(k.getBoundingClientRect().width/cw||1);
+    t.style.whiteSpace=ws;
     if(!w||!base){t.style.removeProperty('font-size');return;}
     var fs=Math.floor(200*cw/w)/10;
     fs=Math.min(Math.max(fs,base*0.8),base*1.25);
@@ -276,7 +278,8 @@
     // small capitals labels above a section ("SELECTED DIGITAL CAMPAIGNS", "VERTICAL SOCIAL CONTENT · 9:16"): one size on phones too
     else if(innerWidth<768&&/[A-Z]{3}/.test(tx)&&tx===tx.toUpperCase()&&tx.length>8&&!/[?&]nonum\b/.test(location.search)){
       var fe2=k.closest('.fe-block'),m2=fe2&&getComputedStyle(fe2).getPropertyValue('--bt').match(/scale\(([\d.]+)/),sc2=m2?parseFloat(m2[1]):1;
-      fs=0.0252*innerWidth/sc2;
+      var kr=k.getBoundingClientRect(),rat=kr.width/cw||1,room=innerWidth-24-kr.left;
+      fs=Math.min(0.0252*innerWidth/sc2,20*room/(w*rat));   // the common size, but never wider than the page (the About page's long list stays inside)
     }
     t.style.setProperty('font-size',fs+'px','important');
   }
