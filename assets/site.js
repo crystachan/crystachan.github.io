@@ -574,7 +574,7 @@ document.addEventListener('transitionend', function (e) {
   });
 })();
 
-// Homepage: the intro text, About button and "Selected Work" heading start on the same line as the name (desktop; phones and tablets match Squarespace)
+// Homepage: the intro text, About button and "Selected Work" heading start on the same line as the name, at every screen size
 (function () {
   var logo = document.querySelector('.site-title');
   if (!logo || !document.querySelector('.portfolio-grid')) return;
@@ -605,13 +605,12 @@ document.addEventListener('transitionend', function (e) {
   }
   function run() {
     phone();
-    // phones and tablets keep Squarespace's own layout
-    if (innerWidth <= 1024) { ids.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.left = ''; b.style.position = ''; } }); return; }
+    // every width: the label, headline, paragraph, About me button and "Selected Work" all start on the name's line
     var target = logo.getBoundingClientRect().left;
     ids.forEach(function (id) {
       var b = document.querySelector('.fe-block-' + id); if (!b) return;
       var cur = parseFloat(b.style.left) || 0;
-      var d = Math.round(cur + target - contentLeft(b));
+      var d = +(cur + target - contentLeft(b)).toFixed(2);
       b.style.position = 'relative'; b.style.left = d + 'px';
     });
   }
