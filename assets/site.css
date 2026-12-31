@@ -278,3 +278,8 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-yui_3_17_2_1_1795530728878_3204 p,.fe-block-yui_3_17_2_1_1795530728878_3204 .sqsrte-scaled-text{line-height:0!important}
   .fe-block-yui_3_17_2_1_1795530728878_3204 [data-t="3"]{line-height:1.55!important}
 }
+/* About page, phones: a little more room between the text and the photo */
+@media (max-width:767px){
+  .fe-block-2ef49677bd8c84b6b9e9{position:relative;top:28px}
+  [data-section-id="6b05a0377bfc415d40a4ed0b"]{padding-bottom:28px}
+}
