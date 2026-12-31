@@ -39,23 +39,33 @@
   function unpend(el) {
     if (!ready) { waiting.push(el); return; }
     if (document.documentElement.classList.contains('ov-hold')) { requestAnimationFrame(function () { unpend(el); }); return; }
-    // Creative Process: the layer-breakdown rows sit just under storyboard row 2, whose slide-up starts lower
-    // than they are, so they wait until it has settled; if they are already showing, row 2 just fades in
-    if (sb2 && el.classList.contains('lb-row') && (sb2.classList.contains('ga-pending') || sb2.dataset.moving)) {
-      if (!sb2.classList.contains('ga-pending') || (function (r) { return r.bottom > 0 && r.top < innerHeight; })(sb2.getBoundingClientRect())) { setTimeout(function () { unpend(el); }, 60); return; }
+    // Creative Process: the layer-breakdown rows come in one line at a time, top to bottom, like the desktop:
+    // each waits for the line above it (the first for storyboard row 2 to settle), then follows a beat later
+    if (sb2 && !seqOn && el.classList.contains('lb-row')) {
+      var k = lbRows.indexOf(el), prev = k ? lbRows[k - 1] : sb2, pr = prev.getBoundingClientRect();
+      var pend = prev.classList.contains('ga-pending') || prev.classList.contains('anim-pending');
+      if ((pend && pr.bottom > 0) || (!k && sb2.dataset.moving)) { el._lbWait = 1; if (!k && !pend) setTimeout(function () { unpend(el); }, 60); return; }
+      var lw = (window.__lbLast || 0) + 160 - performance.now();
+      if (k && lw > 0) { setTimeout(function () { unpend(el); }, lw); return; }
+      window.__lbLast = performance.now();
     }
-    if (el === sb2) {
-      var lb1 = document.querySelector('.lb-row');
+    if (el === sb2 && !seqOn) {
+      var lb1 = lbRows[0];
       if (lb1 && !lb1.classList.contains('ga-pending')) { el.classList.add('ga-noslide'); el.style.transition = 'none'; void el.offsetWidth; el.style.transition = ''; }
-      else { el.dataset.moving = '1'; setTimeout(function () { delete el.dataset.moving; }, (parseFloat(getComputedStyle(el).getPropertyValue('--gd')) || 0) * 1000 + 850); }
+      else { el.dataset.moving = '1'; setTimeout(function () { delete el.dataset.moving; }, Math.min(600, (parseFloat(getComputedStyle(el).getPropertyValue('--gd')) || 0) * 1000 + 450)); }
     }
     // Moonbug / Nexus: strictly top to bottom (left to right within a row): nothing appears before what is above it
     if (el._seqHold) return;
     if (seqOn && el._seq !== undefined && !el._seqGo) { seqReady[el._seq] = true; pump(); return; }
     el.classList.remove('anim-pending', 'ga-pending');
+    if (sb2 && !seqOn && (el === sb2 || el.classList.contains('lb-row'))) {
+      var nx = el === sb2 ? lbRows[0] : lbRows[lbRows.indexOf(el) + 1];
+      if (nx && nx._lbWait) { nx._lbWait = 0; setTimeout(function () { unpend(nx); }, el === sb2 ? 0 : 160); }
+    }
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
+    var seqCP = /\/creativeprocess\//.test(location.pathname);   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -66,7 +76,7 @@
     var meas = top.map(function (e) { var r = e.getBoundingClientRect(); return { e: e, t: r.top + scrollY, l: r.left }; });
     document.documentElement.classList.remove('seq-measure');
     seq = meas
-      .sort(function (a, b) { return Math.abs(a.t - b.t) > 24 ? a.t - b.t : a.l - b.l; })
+      .sort(function (a, b) { return Math.abs(a.t - b.t) > (seqCP ? 4 : 24) ? a.t - b.t : a.l - b.l; })
       .map(function (o, i) { o.e._seq = i; o.e.style.setProperty('--gd', '0s'); o.e.style.setProperty('--dly', '0s'); return o.e; });
     // images/videos side by side on one row come in together; a divider line waits until the text above has settled
     var isMedia = function (e) { return e.matches('img, video, .fluid-image-container, .classic-image, .embed-box, .video-wrap') || !!e.querySelector('img, video, iframe, .vthumb'); };
@@ -121,6 +131,7 @@
   }
   if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * 0.3) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
+  var lbRows = [].slice.call(document.querySelectorAll('.lb-row'));
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     els.forEach(function (el) { el.classList.remove('anim-pending', 'ga-pending'); });
     return;
