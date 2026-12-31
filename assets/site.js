@@ -123,13 +123,13 @@
       // a divider line waits until no text is passing over it (text above may still be sliding into place)
       if (e._rule && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
       // the visitor is scrolling faster than the cascade: catch up rather than let things show late
-      if (r.top < innerHeight * 0.3 && !e._rule) wait = 0;
+      if (r.top < innerHeight * (seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
       seqLast = performance.now();
       for (; seqI < j; seqI++) { release(seq[seqI]); seqEnd = Math.max(seqEnd, seqLast + motionMs(seq[seqI])); }
     }
   }
-  if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * 0.3) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
+  if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * (seqCP ? 0.5 : 0.3)) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   var lbRows = [].slice.call(document.querySelectorAll('.lb-row'));
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -155,7 +155,8 @@
       } else unpend(el);
     });
   }
-  var io = new IntersectionObserver(seen, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
+  // Creative Process on phones: things wait until they are a little way onto the screen, so the fade-up is seen
+  var io = new IntersectionObserver(seen, { rootMargin: (seqCP && innerWidth < 768) ? '0px 0px -15% 0px' : '0px 0px 0px 0px', threshold: 0 });
   // home page Selected Work: fade in once it has clearly come onto the screen (not before, not long after)
   var ioWork = new IntersectionObserver(seen, { rootMargin: '0px 0px -10% 0px', threshold: 0 });   // once its top is a little way up the screen
   var grid = document.querySelector('.portfolio-grid');
