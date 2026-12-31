@@ -145,8 +145,8 @@
     });
   }
   var io = new IntersectionObserver(seen, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
-  // home page Selected Work: start fading in a little before it reaches the screen, so it is never late
-  var ioWork = new IntersectionObserver(seen, { rootMargin: '0px 0px 15% 0px', threshold: 0 });
+  // home page Selected Work: fade in once it has clearly come onto the screen (not before, not long after)
+  var ioWork = new IntersectionObserver(seen, { rootMargin: '0px 0px -10% 0px', threshold: 0 });   // once its top is a little way up the screen
   var grid = document.querySelector('.portfolio-grid');
   if (grid) {   // fetch the pictures once the page itself has loaded, so they are ready when the list comes up
     var eager = function () { [].forEach.call(grid.querySelectorAll('img[loading="lazy"]'), function (i) { i.loading = 'eager'; }); };
