@@ -765,3 +765,76 @@ document.addEventListener('transitionend', function (e) {
   }).observe(document.querySelector('main') || document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
   [800, 2000, 4000].forEach(function (ms) { setTimeout(align, ms); });
 })();
+
+// Creative Process on phones: clean, even spacing (Squarespace's phone layout had uneven gaps and overlaps here)
+//  - the layer animations sit on a tidy grid: the same 12px gap down as across
+//  - the three social cutdowns are stacked with the same 12px gap
+//  - every divider line sits the same distance under its section, and the email the same under the last video
+(function () {
+  if (!/\/creativeprocess\//.test(location.pathname)) return;
+  var G = 12, SEC = 64, END = 64;
+  var grid = [['d727f0d13815215b2b74', 'e4161474d615dd3777d0'], ['307bc0a2c08cc66b266b', 'eb3ce37243a6185604a2'], ['yui_3_17_2_1_1796016387071_10274'],
+              ['9ee7eb9448e2396bd1cb', 'da8040df22d9266492af'], ['2de81547c0fb64d064fe']];
+  var cuts = [['yui_3_17_2_1_1796191954757_11354'], ['yui_3_17_2_1_1796191954757_12058'], ['yui_3_17_2_1_1796191954757_12471']];
+  function blk(id) { return document.querySelector('.fe-block-' + id); }
+  // where the picture itself is, not its (sometimes taller) box
+  function vis(b) {
+    var v = b.matches('video, img') ? b : b.querySelector('video, img'); if (!v) return null;
+    var r = v.getBoundingClientRect(), t = r.top, h = r.height;
+    if (getComputedStyle(v).objectFit === 'contain') {
+      var nw = v.videoWidth || v.naturalWidth || +v.getAttribute('width'), nh = v.videoHeight || v.naturalHeight || +v.getAttribute('height');
+      if (nw && nh) { var H = nh * Math.min(r.width / nw, r.height / nh); t += (h - H) / 2; h = H; }
+    } else if (v.matches('video.native-video')) { t += h * .01; h *= .98; }   // the 1% edge crop
+    return { t: t, b: t + h };
+  }
+  function stack(rows) {
+    var y = null;
+    rows.forEach(function (row) {
+      var bs = row.map(blk).filter(Boolean); if (!bs.length) return;
+      var rs = bs.map(vis); if (rs.some(function (r) { return !r; })) return;
+      if (y === null) y = rs[0].t;
+      var h = 0;
+      bs.forEach(function (b, i) {
+        var d = y - rs[i].t; b.style.position = 'relative'; b.style.top = ((parseFloat(b.style.top) || 0) + d) + 'px'; b.classList.add('cp-st');
+        h = Math.max(h, rs[i].b - rs[i].t);
+      });
+      y += h + G;
+    });
+  }
+  function run() {
+    [].forEach.call(document.querySelectorAll('.cp-st'), function (b) { b.style.top = ''; b.classList.remove('cp-st'); });
+    [].forEach.call(document.querySelectorAll('main section'), function (s) { s.style.marginBottom = ''; });
+    if (innerWidth > 767 || /[?&]nocp\b/.test(location.search)) return;
+    var root = document.documentElement, keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
+    root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
+    stack(grid); stack(cuts);
+    // the gap from each section's last picture/text to the divider (or the email) that follows
+    var secs = [].slice.call(document.querySelectorAll('main section'));
+    function lastBottom(s) {
+      var m = -1e9;
+      [].forEach.call(s.querySelectorAll('.fe-block'), function (b) {
+        var ms = b.querySelectorAll('video, img'), r = null;
+        [].forEach.call(ms, function (v) { var q = vis(v); if (q && q.b - q.t > 1 && (!r || q.b > r.b)) r = q; });
+        if (!r) { var q = b.getBoundingClientRect(); if (!q.height || b.querySelector('hr, .horizontalrule-block') || !b.textContent.trim()) return;
+          var rg = document.createRange(); rg.selectNodeContents(b); q = rg.getBoundingClientRect(); r = { b: q.bottom }; }
+        m = Math.max(m, r.b);
+      });
+      return m;
+    }
+    secs.forEach(function (s, i) {
+      var nx = secs[i + 1], lb = lastBottom(s); if (lb < -1e8) return;
+      var target, want;
+      if (nx) { var hr = nx.querySelector('hr'); if (!hr) return; target = hr.getBoundingClientRect().top; want = SEC; }
+      else { var f = document.querySelector('.footer-email'); if (!f) return; target = f.getBoundingClientRect().top; want = END; }
+      var d = Math.round(want - (target - lb));
+      if (Math.abs(d) > 1) s.style.marginBottom = d + 'px';
+    });
+    keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
+    if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
+  }
+  window.__cpRun = run;
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });
+  run();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  addEventListener('load', run);
+})();
