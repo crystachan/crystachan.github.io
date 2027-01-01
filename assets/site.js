@@ -16,7 +16,7 @@
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
   // fades given only for phones (ga-m) stay off on larger screens
-  if (innerWidth >= 768) [].forEach.call(document.querySelectorAll('.ga-m.ga-pending'), function (e) { e.classList.remove('ga-pending'); });
+  if (innerWidth >= 768) [].forEach.call(document.querySelectorAll('.ga-m.ga-pending, .anim-m.anim-pending'), function (e) { e.classList.remove('ga-pending', 'anim-pending'); });
   var els = document.querySelectorAll('.anim-pending, .ga-pending');
   // Creative Process: mark what fades in, for the one consistent fade-up in the stylesheet
   if (document.documentElement.classList.contains('cp-page')) [].forEach.call(els, function (e) { if (e.closest('main, .site-footer')) e.classList.add('cpf'); });

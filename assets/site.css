@@ -350,4 +350,4 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-ba16ebcc334de7b86b74{translate:0.318vw 0}
 }
 /* fades given only for phones stay off on larger screens, even before the script runs */
-@media (min-width:768px){.ga-m.ga-pending{opacity:1!important;transform:none!important;transition:none!important}}
+@media (min-width:768px){.ga-m.ga-pending{opacity:1!important;transform:none!important;transition:none!important}.anim-m.anim-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important;transition:none!important}}
