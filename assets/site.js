@@ -423,6 +423,7 @@ document.addEventListener('transitionend', function (e) {
     if (a) return { l: L + a[0] * W, t: T + a[1] * H, r: L + a[2] * W, b: T + a[3] * H };
     return { l: L, t: T, r: L + W, b: T + H };
   }
+  var projPhone = innerWidth < 768 && /\/crystalchan\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname);
   function content(fe) {
     var boxes = [], text = false, w = document.createTreeWalker(fe, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
@@ -436,8 +437,9 @@ document.addEventListener('transitionend', function (e) {
     }
     [].forEach.call(fe.querySelectorAll('img:not(.autoplay-cover),video,iframe,.btn'), function (m) {
       var r = m.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
-      if (m.tagName === 'IMG' && !(m.complete && m.naturalWidth) && !m.getAttribute('data-vis')) return;   // judged once it has loaded
-      boxes.push(m.tagName === 'IMG' ? imgBox(m, r) : { l: r.left, t: r.top, r: r.right, b: r.bottom });
+      var ld = !(m.tagName === 'IMG' && !(m.complete && m.naturalWidth) && !m.getAttribute('data-vis'));
+      if (!ld && !projPhone) return;   // judged once it has loaded
+      boxes.push(m.tagName === 'IMG' && ld ? imgBox(m, r) : { l: r.left, t: r.top, r: r.right, b: r.bottom });   // (project pages on phones: until then it fills its box, so nothing moves into its place and back)
     });
     if (!boxes.length) return null;
     var u = { l: 1e9, t: 1e9, r: -1e9, b: -1e9, text: text, boxes: boxes };
@@ -571,6 +573,7 @@ document.addEventListener('transitionend', function (e) {
     busy = true;
     var root = document.documentElement;
     root.classList.add('ov-hold', 'ov-measure');
+    if (window.__stReset) try { window.__stReset(); } catch (e) {}   // (project pages on phones: without the page spacing, so every check starts from the same place)
     reset();
     if (!/[?&]notidy\b/.test(location.search)) try { tidy(); } catch (e) { if (window.__ovDebug) console.log(e); }
     for (var k = 0; k < 40 && pass(); k++) {}
@@ -970,6 +973,7 @@ document.addEventListener('transitionend', function (e) {
   var inkC = {};
   function tagInk(img) {   // the rows of tags inside their picture (its empty margins left out), as fractions of its height
     var k = img.getAttribute('src'); if (inkC[k]) return inkC[k];
+    var di = img.getAttribute('data-ink'); if (di) { di = di.split(','); return (inkC[k] = { t: +di[0], b: +di[1] }); }   // (worked out in advance)
     if (!(img.complete && img.naturalWidth)) return null;
     try {
       var W = 240, H = Math.max(1, Math.round(W * img.naturalHeight / img.naturalWidth)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -1003,17 +1007,23 @@ document.addEventListener('transitionend', function (e) {
       y += r.h + gap;
     });
   }
-  function run() {
-    var root = document.documentElement, secs = [].slice.call(document.querySelectorAll('main section'));
+  function reset() {   // back to the layout before this spacing (the overlap guard measures from that, every time)
+    var secs = [].slice.call(document.querySelectorAll('main section'));
     ids.concat.apply(ids, stacks).forEach(function (id) { var b = blk(id); if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
     secs.forEach(function (x) { x.style.marginBottom = ''; });
     [].forEach.call(document.querySelectorAll('.st-m'), function (b) { b.style.marginTop = b.style.marginBottom = ''; b._stdy = 0; b.classList.remove('st-m'); });
     Object.keys(cfg.scale || {}).forEach(function (id) { var m = blk(id); m = m && m.querySelector('img'); if (m) { m.style.scale = ''; m.style.transformOrigin = ''; } });
-    if (innerWidth > 767 || /[?&]nost\b/.test(location.search)) return;
-    Object.keys(cfg.scale || {}).forEach(function (id) {   // shrink from its top left corner, so it stays in line
+    // the resized rows of tags are part of the starting layout, so the overlap guard measures them at their real size
+    if (innerWidth <= 767 && !/[?&]nost\b/.test(location.search)) Object.keys(cfg.scale || {}).forEach(function (id) {   // shrink from its top left corner, so it stays in line
       var m = blk(id); m = m && m.querySelector('img'); if (!m) return; var r = m.getBoundingClientRect(), q = vis(m);
       m.style.transformOrigin = (q.l - r.left).toFixed(1) + 'px ' + (q.t - r.top).toFixed(1) + 'px'; m.style.scale = cfg.scale[id];
     });
+    (cfg.sub || []).forEach(function (pr) { var sb = blk(pr[0]); if (sb) sb.style.position = innerWidth > 767 ? '' : 'relative'; });   // (never stuck to the screen on phones: where it sat would depend on the scroll)
+  }
+  function run() {
+    var root = document.documentElement, secs = [].slice.call(document.querySelectorAll('main section'));
+    reset();
+    if (innerWidth > 767 || /[?&]nost\b/.test(location.search)) return;
     var keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
     root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
     // each added line starts just above its own number (then moves to its place below)
@@ -1026,7 +1036,8 @@ document.addEventListener('transitionend', function (e) {
       if (!below.length) return;
       var st = Math.min.apply(null, tt.map(function (x) { return x.q.top; })), sbb = Math.max.apply(null, tt.map(function (x) { return x.q.bottom; }));
       shift(sb, tb0 + 5 - st);
-      below.forEach(function (b) { shift(b, (sbb - st) + 2); });
+      var nb = sbb + (tb0 + 5 - st), ft = Math.min.apply(null, below.map(function (b) { var tg = b.querySelector('img'), f = tg && /tags/i.test(tg.getAttribute('src') || '') && tagInk(tg); if (f) { var q = vis(tg); return q.t + f.t * q.h; } return ctop(b); }));
+      var dy = nb + 15 - ft; below.forEach(function (b) { shift(b, dy); });   // its first row of tags a set distance under it
     });
     var last = null, prevSec = null, lastSec = null, vfirst = ids.length ? blk(ids[0]) : null;
     secs.forEach(function (s, si) {
@@ -1089,7 +1100,7 @@ document.addEventListener('transitionend', function (e) {
     keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
     if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
   }
-  window.__stRun = run; window.__afterOv = run;
+  window.__stRun = run; window.__afterOv = run; window.__stReset = reset;
   var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });
   run();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
