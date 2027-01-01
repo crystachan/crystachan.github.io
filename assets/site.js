@@ -86,7 +86,7 @@
     }
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqAbout = /^\/about\//.test(location.pathname) && innerWidth < 768, seqOn = seqHome || seqAbout || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : seqAbout ? 200 : 160, RULE_MAX = 700;
     var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
     var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
@@ -145,8 +145,8 @@
       var wait = seqLast + SEQ_GAP - performance.now();
       // a divider line waits until no text is passing over it (text above may still be sliding into place)
       if (e._rule && !seqFast && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
-      // the visitor is scrolling faster than the cascade: catch up rather than let things show late
-      if (r.top < innerHeight * (seqFast ? 1 : seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
+      // the visitor is scrolling faster than the cascade: catch up rather than let things show late (About on phones: always one section after another, top to bottom)
+      if (!seqAbout && r.top < innerHeight * (seqFast ? 1 : seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
       seqLast = performance.now();
       for (; seqI < j; seqI++) { release(seq[seqI]); seqEnd = Math.max(seqEnd, seqLast + motionMs(seq[seqI])); }
