@@ -67,7 +67,7 @@
   }
   var domNext = 0;
   var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
-    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/dr-barbara-sturm\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm phones: the same timing)   // Creative Process: a heading close above its text still comes first
+    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm and Aura Reality phones: the same timing)   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -552,6 +552,7 @@ document.addEventListener('transitionend', function (e) {
     if (!/[?&]notidy\b/.test(location.search)) try { tidy(); } catch (e) { if (window.__ovDebug) console.log(e); }
     for (var k = 0; k < 40 && pass(); k++) {}
     root.classList.remove('ov-measure'); void root.offsetHeight;   // settle back without starting transitions
+    if (window.__afterOv) try { window.__afterOv(); } catch (e) {}   // page spacing that builds on the guard's result
     requestAnimationFrame(function () { root.classList.remove('ov-hold'); busy = false; });
   }
   window.__ovRun = run; window.__ovContent = content; window.__ovHit = hit; window.__ovTidy = tidy; window.__ovReset = reset; window.__ovPass = pass;
@@ -855,17 +856,55 @@ document.addEventListener('transitionend', function (e) {
   addEventListener('load', run);
 })();
 
-// Dr. Barbara Sturm on phones: the vertical social videos (and the three animations after them) are all the same
-// width, centred on the page, with one even gap between them, a little tighter than Squarespace's uneven gaps.
-// The space above the first (under the text) and below the last (above Previous / Next) stays as it was.
+// Project pages on phones (Dr. Barbara Sturm, Aura Reality): one set of spacing rules, the same on both pages
+//  - the vertical social videos (and Sturm's three animations after them) are all the same width, centred on the page,
+//    with one even gap between them; the space above the first (under the text) stays as it was
+//  - every section ends the same distance above the next divider line, and the last video the same distance above Previous / Next
+//  - Sturm's three Paid Campaigns films sit close together, with the same small gap as the Creative Process cutdowns
 (function () {
-  if (!/\/dr-barbara-sturm\//.test(location.pathname)) return;
-  var ids = ['b7d70cbd37a5895774b2', 'yui_3_17_2_1_1795909418913_14066', 'yui_3_17_2_1_1795908257231_13120', 'yui_3_17_2_1_1795838905586_10093',
-             'yui_3_17_2_1_1795908514812_18024', 'yui_3_17_2_1_1795908514812_20484', '7bd9e3587ac8b6e7a14b', 'f70e65f1978988477cfb', '89e4ac6f3277e3100e51'];
-  // the three Paid Campaigns films sit closer together, with the same small gap as the Creative Process cutdowns
-  var paid = ['6fdbc9dd97e7e9abd089', '259688335a37815ef91a', '4ce36bb9f16f27b3aab0'], PG = 12;
-  // every section ends the same distance above the next divider line
-  var SEC = 48;
+  var P = {
+    'dr-barbara-sturm': {
+      ids: ['b7d70cbd37a5895774b2', 'yui_3_17_2_1_1795909418913_14066', 'yui_3_17_2_1_1795908257231_13120', 'yui_3_17_2_1_1795838905586_10093',
+            'yui_3_17_2_1_1795908514812_18024', 'yui_3_17_2_1_1795908514812_20484', '7bd9e3587ac8b6e7a14b', 'f70e65f1978988477cfb', '89e4ac6f3277e3100e51'],
+      paid: ['6fdbc9dd97e7e9abd089', '259688335a37815ef91a', '4ce36bb9f16f27b3aab0'] },
+    'aura-reality': {
+      ids: ['316dbf0c2c1c94235b98', '3f1f6c9589b2f0a8d60c', '749879068c34dd6091e3'], paid: [] }
+  };
+  var m0 = location.pathname.match(/\/crystalchan\/([^\/]+)\//), cfg = m0 && P[m0[1]];
+  if (!cfg) return;
+  var ids = cfg.ids, paid = cfg.paid, PG = 12;
+  var SEC = 97;    // last picture of a section to the next divider line
+  var LINE = 31;   // divider line to the first letters under it
+  var TXT = 31, TXT_V = 60, TXT_0 = 77;   // text to the picture below it: projects, the vertical videos, the opening picture
+  function shift(b, dy) {   // moves a block without touching its top (the overlap guard's) or the space it takes up
+    b._stdy = (b._stdy || 0) + dy; b.style.marginTop = b._stdy.toFixed(1) + 'px'; b.style.marginBottom = (-b._stdy).toFixed(1) + 'px'; b.classList.add('st-m');
+  }
+  function inkTop(s) {   // where the first letters of a section start (their ink, not the line box)
+    var w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n, best = null;
+    while ((n = w.nextNode())) {
+      if (!n.data.trim() || n.parentElement.closest('video,[aria-hidden="true"],.btn')) continue;
+      var rg = document.createRange(); rg.selectNodeContents(n); var q = [].filter.call(rg.getClientRects(), function (r) { return r.width > 1; })[0];
+      if (q && (!best || q.top < best.q.top)) best = { q: q, el: n.parentElement, txt: n.data.trim() };
+    }
+    if (!best) return null;
+    var cs = getComputedStyle(best.el), cv = inkTop.c || (inkTop.c = document.createElement('canvas').getContext('2d'));
+    cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    var m = cv.measureText(best.txt.split('\n')[0]), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
+    if (!(fa > 0)) return best.q.top;
+    var k = best.q.height / (fa + fd);
+    return best.q.top + (fa - m.actualBoundingBoxAscent) * k;
+  }
+  function textBottom(s) {
+    var tb = -1e9, w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.data.trim() || n.parentElement.closest('video,[aria-hidden="true"]')) continue;
+      var rg = document.createRange(); rg.selectNodeContents(n);
+      [].forEach.call(rg.getClientRects(), function (q) { if (q.width > 1) tb = Math.max(tb, q.bottom); });
+    }
+    [].forEach.call(s.querySelectorAll('.btn, .sqs-block-button-element'), function (e) { var q = e.getBoundingClientRect(); if (q.height) tb = Math.max(tb, q.bottom); });
+    return tb;
+  }
+  var END = 124;   // last video to Previous / Next
   function vis(v) {
     var r = v.getBoundingClientRect(), l = r.left, t = r.top, w = r.width, h = r.height;
     if (getComputedStyle(v).objectFit === 'contain') {
@@ -880,10 +919,24 @@ document.addEventListener('transitionend', function (e) {
     bs.forEach(function (b) { if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
     var secs = [].slice.call(document.querySelectorAll('main section'));
     secs.forEach(function (x) { x.style.marginBottom = ''; });
+    [].forEach.call(document.querySelectorAll('.st-m'), function (b) { b.style.marginTop = b.style.marginBottom = ''; b._stdy = 0; b.classList.remove('st-m'); });
     paid.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.top = ''; b.classList.remove('st-v'); } });
     if (innerWidth > 767 || bs.some(function (b) { return !b || !b.querySelector('video, img'); }) || /[?&]nost\b/.test(location.search)) return;
     var root = document.documentElement, keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
     root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
+    var vsec = bs[0].closest('section');
+    secs.forEach(function (x, i) {
+      // the divider line sits the same distance above the first letters in every section
+      var hrb = x.querySelector('hr'); hrb = hrb && hrb.closest('.fe-block');
+      if (hrb) { var it = inkTop(x), ht = hrb.querySelector('hr').getBoundingClientRect().top; if (it !== null) { var dl = (it - ht) - LINE; if (Math.abs(dl) > .5 && Math.abs(dl) < 60) shift(hrb, dl); } }
+      // and the first picture the same distance below the text (everything under it moves with it)
+      var tb = textBottom(x); if (tb < -1e8) return;
+      var med = [].filter.call(x.querySelectorAll('.fe-block'), function (b) { var v = b.querySelector('video, img'); if (!v) return false; var q = vis(v); return q.h > 120 && q.t > tb - 5; });
+      if (!med.length) return;
+      var mt = Math.min.apply(null, med.map(function (b) { return vis(b.querySelector('video, img')).t; }));
+      var want = i === 0 ? TXT_0 : x === vsec ? TXT_V : TXT, dm = want - (mt - tb);
+      if (Math.abs(dm) > .5 && Math.abs(dm) < 120) med.forEach(function (b) { shift(b, dm); });
+    });
     var ms = bs.map(function (b) { return b.querySelector('video, img'); }), rs = ms.map(vis);
     if (rs.some(function (r) { return !(r.w > 20 && r.h > 20); })) { done(); return; }
     var endGap = pag ? pag.getBoundingClientRect().top - Math.max.apply(null, rs.map(function (r) { return r.b; })) : null;
@@ -893,12 +946,12 @@ document.addEventListener('transitionend', function (e) {
       if (ms[i].tagName === 'IMG' && Math.abs(r.w - W) > .5) { s = W / r.w; ms[i].style.scale = s.toFixed(4); r = vis(ms[i]); }
       b.style.position = 'relative';
       b.style.left = (cx - (r.l + r.w / 2)).toFixed(1) + 'px';
-      b.style.top = (y - r.t).toFixed(1) + 'px';
+      b.style.top = ((parseFloat(b.style.top) || 0) + y - r.t).toFixed(1) + 'px';
       b.classList.add('st-v');
       y += r.h + G;
     });
     if (sec && endGap !== null) {
-      var nb = y - G, d = (pag.getBoundingClientRect().top - nb) - endGap;
+      var nb = y - G, d = (pag.getBoundingClientRect().top - nb) - END;
       if (Math.abs(d) > 1) sec.style.marginBottom = (-d).toFixed(0) + 'px';
     }
     var py = null;
@@ -922,7 +975,7 @@ document.addEventListener('transitionend', function (e) {
       if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
     }
   }
-  window.__stRun = run;
+  window.__stRun = run; window.__afterOv = run;
   var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });
   run();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);

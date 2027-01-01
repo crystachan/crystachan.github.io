@@ -285,7 +285,7 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
 }
 /* Creative Process: the animations (formerly GIFs) fill their frame exactly as the pictures did */
 .fluid-image-container video.gifv{display:block;width:100%;height:100%;object-fit:var(--image-component-object-fit,cover);object-position:var(--image-component-focal-point,50% 50%)}
-/* Creative Process (and Dr. Barbara Sturm) on phones: one consistent fade-up for everything (text, pictures, videos and divider lines):
+/* Creative Process (and Dr. Barbara Sturm, Aura Reality) on phones: one consistent fade-up for everything (text, pictures, videos and divider lines):
    the same short rise, the same speed and easing, one line after another */
 @media (max-width:767px){
   html.cp-page:not(.ov-hold) main :is(.ga, .anim-appear).cpf.cpf.cpf.cpf,
@@ -326,4 +326,26 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-b8977f1723b2fd5ed809{translate:0.182vw 0}
   .fe-block-393f1bde4972b18e928b{translate:0.318vw 0}
   .fe-block-72b36b7735ec93da8e32{translate:0.318vw 0}
+}
+/* Aura Reality, phones: everything starts on the divider lines' left edge, measured from where the ink starts (as on Dr. Barbara Sturm) */
+@media (max-width:767px){
+  .fe-block-7fbca21929295598e711{translate:0.341vw 0}
+  .fe-block-f505648dd095908e0dd1{translate:0.909vw 0}
+  .fe-block-fc7b4948de8c0024db11{translate:0.318vw 0}
+  .fe-block-4c26c80e384791ff5afc{translate:1.296vw 0}
+  .fe-block-f0f9020b6299653d356e{translate:-0.273vw 0}
+  .fe-block-f79fcaa75376ea398897{translate:-0.273vw 0}
+  .fe-block-d418a99f32aee9a41470{translate:-0.273vw 0}
+  .fe-block-18d53a43f81baf73489b{translate:-0.114vw 0}
+  .fe-block-42ef6d7912b6b1078e81{translate:-0.295vw 0}
+  .fe-block-8206423b4b412bdf9f6e{translate:0.068vw 0}
+  .fe-block-645e2422b8ca7f0c50d6{translate:0.045vw 0}
+  .fe-block-1a90dd1e22ad19c9dea1{translate:0.045vw 0}
+  .fe-block-4182d1ee8ff03fd5ae6d{translate:0.045vw 0}
+  .fe-block-5f842f18e3e111e5bcb7{translate:0.091vw 0}
+  .fe-block-970f4cc05185bc9bacc9{translate:-0.591vw 0}
+  .fe-block-0c15b4c586f07cd3a57a{translate:-0.273vw 0}
+  .fe-block-71b331dd8c2a68da26fe{translate:0.363vw 0}
+  .fe-block-6882f3eeb4e4449b8c9b{translate:-0.068vw 0}
+  .fe-block-ba16ebcc334de7b86b74{translate:0.318vw 0}
 }
