@@ -25,6 +25,10 @@
     var d = document.createElement('div'); d.className = 'st-rule ga ga-s ga-pending'; d.innerHTML = '<hr>';
     d._num = b; s.appendChild(d); d.style.top = (t - s.getBoundingClientRect().top - 10).toFixed(1) + 'px';
   });
+  // Nexus Studios: the subtitle (moved under its title later) comes in straight after the title
+  var sb = document.querySelector('.fe-block-9c1e3de8351788d5a361'), ti = document.querySelector('.fe-block-9de7166c2bb6462e57e2');
+  var tg = document.querySelector('.fe-block-a0b2dd2dc6f9e3a907d2');   // (and its tags after it)
+  if (sb && ti && tg) { var y0 = ti.getBoundingClientRect().bottom + scrollY; sb.setAttribute('data-seq-at', y0.toFixed(0)); tg.setAttribute('data-seq-at', (y0 + 10).toFixed(0)); }
 })();
 
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
@@ -92,7 +96,7 @@
     cand.forEach(function (e) { if (top.indexOf(e) < 0) { var a = top.filter(function (t) { return t.contains(e); })[0]; if (a) { (a._kids = a._kids || []).push(e); e._seqHold = true; } } });
     // order by where things sit once settled (their start offsets switched off while measuring)
     document.documentElement.classList.add('seq-measure');
-    var meas = top.map(function (e) { var r = e.getBoundingClientRect(); return { e: e, t: r.top + scrollY, l: r.left }; });
+    var meas = top.map(function (e) { var r = e.getBoundingClientRect(), a = e.closest('[data-seq-at]'); return { e: e, t: a ? +a.getAttribute('data-seq-at') : r.top + scrollY, l: r.left }; });
     document.documentElement.classList.remove('seq-measure');
     seq = meas
       .sort(function (a, b) { return Math.abs(a.t - b.t) > (seqCP ? 4 : 24) ? a.t - b.t : a.l - b.l; })
@@ -163,7 +167,7 @@
       var img = el.tagName === 'IMG' ? el : (el.matches('.fluid-image-container, .classic-image, .grid-item, .embed-box') ? el.querySelector('img') : null);
       if (img && !img.closest('.autoplay-cover') && !(img.complete && img.naturalWidth)) {
         var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
-        img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 1500);
+        img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, seqFast ? 700 : 1500);
         if (img.loading === 'lazy') img.loading = 'eager';
       } else if (el.querySelector && el.querySelector('video.native-video[poster]:not([data-autoplay])')) {
         // a click-to-play video: wait for its cover picture, so an empty (black) frame is never what fades up
@@ -175,7 +179,7 @@
         // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
         var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
         // the player paints its own preview a moment after it loads; slide up once that is showing
-        if (fr._ld) setTimeout(go2, seqFast ? 150 : 300); else { fr.addEventListener('load', function () { setTimeout(go2, seqFast ? 300 : 600); }); setTimeout(go2, seqFast ? 600 : 1500); }   // (project pages on phones: never hold the rest back for long)
+        if (fr._ld) setTimeout(go2, 300); else { fr.addEventListener('load', function () { setTimeout(go2, 600); }); setTimeout(go2, 2500); }
         if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
@@ -189,8 +193,8 @@
     var eager = function () { [].forEach.call(grid.querySelectorAll('img[loading="lazy"]'), function (i) { i.loading = 'eager'; }); };
     if (document.readyState === 'complete') eager(); else addEventListener('load', function () { setTimeout(eager, 300); });
   }
-  // project pages on phones: the players start loading as soon as the page has, so they are ready when scrolled to
-  if (seqFast) { var eagerF = function () { [].forEach.call(document.querySelectorAll('.embed-box iframe[loading="lazy"]'), function (f) { f.loading = 'eager'; }); }; if (document.readyState === 'complete') eagerF(); else addEventListener('load', function () { setTimeout(eagerF, 300); }); }
+  // project pages on phones: the players and pictures start loading as soon as the page has, so they are ready when scrolled to
+  if (seqFast) { var eagerF = function () { [].forEach.call(document.querySelectorAll('.embed-box iframe[loading="lazy"], main img[loading="lazy"]'), function (f) { f.loading = 'eager'; }); }; if (document.readyState === 'complete') eagerF(); else addEventListener('load', function () { setTimeout(eagerF, 300); }); }
   // note players that finish loading before they scroll into view, so they are not waited on again
   [].forEach.call(document.querySelectorAll('.embed-box iframe'), function (f) { f.addEventListener('load', function () { f._ld = true; }); });
   els.forEach(function (el) { (el.closest('.portfolio-grid') ? ioWork : io).observe(el); });
@@ -618,6 +622,14 @@ document.addEventListener('transitionend', function (e) {
     f.removeAttribute('loading');
     t.replaceWith(f);
   }
+  // the YouTube pictures are for phones only: larger screens keep the player itself, as before
+  if (innerWidth >= 768) document.querySelectorAll('.vthumb img[data-yt]').forEach(function (im) { var t = im.closest('.vthumb'), f = t.querySelector('template').content.querySelector('iframe').cloneNode(true); t.replaceWith(f); });
+  // YouTube's large picture is missing for some films (it answers with a tiny grey one): use its standard picture then
+  document.querySelectorAll('.vthumb img[data-yt]').forEach(function (im) {
+    function chk() { if (im.naturalWidth && im.naturalWidth <= 120 && im.src.indexOf('maxres') > 0) im.src = 'https://i.ytimg.com/vi/' + im.getAttribute('data-yt') + '/hqdefault.jpg'; }
+    im.addEventListener('load', chk); im.addEventListener('error', function () { if (im.src.indexOf('maxres') > 0) im.src = 'https://i.ytimg.com/vi/' + im.getAttribute('data-yt') + '/hqdefault.jpg'; });
+    if (im.complete) chk();
+  });
   document.querySelectorAll('.vthumb').forEach(function (t) {
     t.addEventListener('click', function () { play(t); });
     t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(t); } });
