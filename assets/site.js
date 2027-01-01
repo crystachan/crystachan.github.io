@@ -13,6 +13,20 @@
   }
 })();
 
+// Project pages on phones: a numbered project with no divider line above it (Squarespace's phone layout hides some)
+// gets one, like every other project. Made before the fade-ins are set up, so the line fades up in its place too.
+(function () {
+  if (innerWidth > 767 || !/\/crystalchan\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname)) return;
+  var blocks = [].slice.call(document.querySelectorAll('main .fe-block')).filter(function (b) { return b.getClientRects().length && b.offsetHeight; });
+  blocks.forEach(function (b) {
+    var tx = b.querySelector('[data-t]'); if (!tx || !/^\d\d\.$/.test(tx.textContent.trim())) return;
+    var s = b.closest('section'), t = b.getBoundingClientRect().top;
+    if (blocks.some(function (x) { var h = x.querySelector('hr'); if (!h || x.closest('section') !== s) return false; var ht = h.getBoundingClientRect().top; return ht < t && ht > t - 200; })) return;
+    var d = document.createElement('div'); d.className = 'st-rule ga ga-s ga-pending'; d.innerHTML = '<hr>';
+    d._num = b; s.appendChild(d); d.style.top = (t - s.getBoundingClientRect().top - 10).toFixed(1) + 'px';
+  });
+})();
+
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
   // fades given only for phones (ga-m) stay off on larger screens
@@ -69,8 +83,8 @@
   }
   var domNext = 0;
   var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
-    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm and Aura Reality phones: the same timing)
-    var seqFast = /\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
+    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
+    var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -859,55 +873,33 @@ document.addEventListener('transitionend', function (e) {
   addEventListener('load', run);
 })();
 
-// Project pages on phones (Dr. Barbara Sturm, Aura Reality): one set of spacing rules, the same on both pages
-//  - the vertical social videos (and Sturm's three animations after them) are all the same width, centred on the page,
-//    with one even gap between them; the space above the first (under the text) stays as it was
-//  - every section ends the same distance above the next divider line, and the last video the same distance above Previous / Next
-//  - Sturm's three Paid Campaigns films sit close together, with the same small gap as the Creative Process cutdowns
+// Project pages on phones (Dr. Barbara Sturm, Aura Reality, Shophouse): one set of spacing rules, the same on every page,
+// worked out divider line by divider line from the top:
+//  - each divider line sits the same distance above the first letters under it, and the same distance below the last
+//    picture or video above it; the last video sits the same distance above Previous / Next
+//  - text to the picture below it: the same in every project (a little more above the vertical videos and the opening picture)
+//  - the vertical social videos (and Sturm's animations after them) are all the same width, centred, with one even gap
+//  - a run of films one under another (Sturm's Paid Campaigns, Shophouse's campaign film) sits close together, 12px apart
 (function () {
   var P = {
     'dr-barbara-sturm': {
       ids: ['b7d70cbd37a5895774b2', 'yui_3_17_2_1_1795909418913_14066', 'yui_3_17_2_1_1795908257231_13120', 'yui_3_17_2_1_1795838905586_10093',
             'yui_3_17_2_1_1795908514812_18024', 'yui_3_17_2_1_1795908514812_20484', '7bd9e3587ac8b6e7a14b', 'f70e65f1978988477cfb', '89e4ac6f3277e3100e51'],
-      paid: ['6fdbc9dd97e7e9abd089', '259688335a37815ef91a', '4ce36bb9f16f27b3aab0'] },
+      stacks: [['6fdbc9dd97e7e9abd089', '259688335a37815ef91a', '4ce36bb9f16f27b3aab0']] },
     'aura-reality': {
-      ids: ['316dbf0c2c1c94235b98', '3f1f6c9589b2f0a8d60c', '749879068c34dd6091e3'], paid: [] }
+      ids: ['316dbf0c2c1c94235b98', '3f1f6c9589b2f0a8d60c', '749879068c34dd6091e3'], stacks: [] },
+    'shophouse': {
+      ids: [], stacks: [['yui_3_17_2_1_1796273140528_10390', '12475ffc199df1bbe1b4', '13c3af7c8d52b5b5cb65']],
+      scale: { '427053db583f57c39357': 18.5 / 23.5 } }   // its top row of tags was drawn larger than on the other pages
   };
   var m0 = location.pathname.match(/\/crystalchan\/([^\/]+)\//), cfg = m0 && P[m0[1]];
   if (!cfg) return;
-  var ids = cfg.ids, paid = cfg.paid, PG = 12;
-  var SEC = 97;    // last picture of a section to the next divider line
-  var LINE = 31;   // divider line to the first letters under it
-  var TXT = 31, TXT_V = 60, TXT_0 = 77;   // text to the picture below it: projects, the vertical videos, the opening picture
-  function shift(b, dy) {   // moves a block without touching its top (the overlap guard's) or the space it takes up
-    b._stdy = (b._stdy || 0) + dy; b.style.marginTop = b._stdy.toFixed(1) + 'px'; b.style.marginBottom = (-b._stdy).toFixed(1) + 'px'; b.classList.add('st-m');
-  }
-  function inkTop(s) {   // where the first letters of a section start (their ink, not the line box)
-    var w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n, best = null;
-    while ((n = w.nextNode())) {
-      if (!n.data.trim() || n.parentElement.closest('video,[aria-hidden="true"],.btn')) continue;
-      var rg = document.createRange(); rg.selectNodeContents(n); var q = [].filter.call(rg.getClientRects(), function (r) { return r.width > 1; })[0];
-      if (q && (!best || q.top < best.q.top)) best = { q: q, el: n.parentElement, txt: n.data.trim() };
-    }
-    if (!best) return null;
-    var cs = getComputedStyle(best.el), cv = inkTop.c || (inkTop.c = document.createElement('canvas').getContext('2d'));
-    cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-    var m = cv.measureText(best.txt.split('\n')[0]), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
-    if (!(fa > 0)) return best.q.top;
-    var k = best.q.height / (fa + fd);
-    return best.q.top + (fa - m.actualBoundingBoxAscent) * k;
-  }
-  function textBottom(s) {
-    var tb = -1e9, w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n;
-    while ((n = w.nextNode())) {
-      if (!n.data.trim() || n.parentElement.closest('video,[aria-hidden="true"]')) continue;
-      var rg = document.createRange(); rg.selectNodeContents(n);
-      [].forEach.call(rg.getClientRects(), function (q) { if (q.width > 1) tb = Math.max(tb, q.bottom); });
-    }
-    [].forEach.call(s.querySelectorAll('.btn, .sqs-block-button-element'), function (e) { var q = e.getBoundingClientRect(); if (q.height) tb = Math.max(tb, q.bottom); });
-    return tb;
-  }
+  var ids = cfg.ids, stacks = cfg.stacks, PG = 12;
+  var SEC = 97;    // last picture above a divider line to the line
   var END = 124;   // last video to Previous / Next
+  var LINE = 31;   // divider line to the first letters under it
+  var TXT = 31, TXT_V = 60;   // text (or the last row of tags) to the picture below it; a little more above the vertical videos
+  function blk(id) { return document.querySelector('.fe-block-' + id); }
   function vis(v) {
     var r = v.getBoundingClientRect(), l = r.left, t = r.top, w = r.width, h = r.height;
     if (getComputedStyle(v).objectFit === 'contain') {
@@ -916,67 +908,146 @@ document.addEventListener('transitionend', function (e) {
     } else if (v.matches('video.native-video')) { l += w * .01; t += h * .01; w *= .98; h *= .98; }   // the 1% edge crop
     return { l: l, t: t, w: w, h: h, b: t + h };
   }
-  function run() {
-    var bs = ids.map(function (id) { return document.querySelector('.fe-block-' + id); });
-    var sec = bs[0] && bs[0].closest('section'), pag = document.querySelector('.item-pagination');
-    bs.forEach(function (b) { if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
-    var secs = [].slice.call(document.querySelectorAll('main section'));
-    secs.forEach(function (x) { x.style.marginBottom = ''; });
-    [].forEach.call(document.querySelectorAll('.st-m'), function (b) { b.style.marginTop = b.style.marginBottom = ''; b._stdy = 0; b.classList.remove('st-m'); });
-    paid.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.top = ''; b.classList.remove('st-v'); } });
-    if (innerWidth > 767 || bs.some(function (b) { return !b || !b.querySelector('video, img'); }) || /[?&]nost\b/.test(location.search)) return;
-    var root = document.documentElement, keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
-    root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
-    var vsec = bs[0].closest('section');
-    secs.forEach(function (x, i) {
-      // the divider line sits the same distance above the first letters in every section
-      var hrb = x.querySelector('hr'); hrb = hrb && hrb.closest('.fe-block');
-      if (hrb) { var it = inkTop(x), ht = hrb.querySelector('hr').getBoundingClientRect().top; if (it !== null) { var dl = (it - ht) - LINE; if (Math.abs(dl) > .5 && Math.abs(dl) < 60) shift(hrb, dl); } }
-      // and the first picture the same distance below the text (everything under it moves with it)
-      var tb = textBottom(x); if (tb < -1e8) return;
-      var med = [].filter.call(x.querySelectorAll('.fe-block'), function (b) { var v = b.querySelector('video, img'); if (!v) return false; var q = vis(v); return q.h > 120 && q.t > tb - 5; });
-      if (!med.length) return;
-      var mt = Math.min.apply(null, med.map(function (b) { return vis(b.querySelector('video, img')).t; }));
-      var want = i === 0 ? TXT_0 : x === vsec ? TXT_V : TXT, dm = want - (mt - tb);
-      if (Math.abs(dm) > .5 && Math.abs(dm) < 120) med.forEach(function (b) { shift(b, dm); });
+  function shift(b, dy) {   // moves a block without touching its top (the overlap guard's) or the space it takes up
+    if (Math.abs(dy) < .25) return;
+    if (b.classList.contains('st-rule')) { b.style.top = ((parseFloat(b.style.top) || 0) + dy).toFixed(1) + 'px'; return; }
+    b._stdy = (b._stdy || 0) + dy; b.style.marginTop = b._stdy.toFixed(1) + 'px'; b.style.marginBottom = (-b._stdy).toFixed(1) + 'px'; b.classList.add('st-m');
+  }
+  function texts(b) {
+    var out = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.data.trim() || n.parentElement.closest('video,[aria-hidden="true"]')) continue;
+      var rg = document.createRange(); rg.selectNodeContents(n);
+      [].forEach.call(rg.getClientRects(), function (q) { if (q.width > 1) out.push({ q: q, el: n.parentElement, txt: n.data.trim() }); });
+    }
+    return out;
+  }
+  function isRule(b) { return b.classList.contains('st-rule') || !!b.querySelector('hr'); }
+  function ruleTop(b) { return (b.querySelector('hr') || b).getBoundingClientRect().top; }
+  function media(b) {   // a picture or film (the rows of tags are pictures too, but count as text)
+    var v = b.querySelector('video, img'); if (!v || (v.tagName === 'IMG' && /tags/i.test(v.getAttribute('src') || ''))) return null;
+    var q = vis(v); return q.h > 40 ? q : null;
+  }
+  // where a block's content starts (its letters, the picture itself, or the line), not its sometimes taller box
+  function ctop(b) {
+    if (isRule(b)) return ruleTop(b);
+    var t = 1e9, v = b.querySelector('video, img'); if (v) t = vis(v).t;
+    texts(b).forEach(function (x) { t = Math.min(t, x.q.top); });
+    b.querySelectorAll('.btn').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height) t = Math.min(t, q.top); });
+    return t;
+  }
+  function inkTop(bs) {   // where the first letters start (their ink, not the line box)
+    var best = null;
+    bs.forEach(function (b) { texts(b).forEach(function (x) { if (!x.el.closest('.btn') && (!best || x.q.top < best.q.top)) best = x; }); });
+    if (!best) return null;
+    var cs = getComputedStyle(best.el), cv = inkTop.c || (inkTop.c = document.createElement('canvas').getContext('2d'));
+    cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    var m = cv.measureText(best.txt.split('\n')[0]), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
+    if (!(fa > 0)) return best.q.top;
+    return best.q.top + (fa - m.actualBoundingBoxAscent) * (best.q.height / (fa + fd));
+  }
+  var inkC = {};
+  function tagInk(img) {   // the rows of tags inside their picture (its empty margins left out), as fractions of its height
+    var k = img.getAttribute('src'); if (inkC[k]) return inkC[k];
+    if (!(img.complete && img.naturalWidth)) return null;
+    try {
+      var W = 240, H = Math.max(1, Math.round(W * img.naturalHeight / img.naturalWidth)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H); var d = cx.getImageData(0, 0, W, H).data, t = -1, b = -1;
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var i = (y * W + x) * 4; if (d[i + 3] > 30 && (765 - d[i] - d[i + 1] - d[i + 2]) > 12) { if (t < 0) t = y; b = y; break; } }
+      return (inkC[k] = t < 0 ? { t: 0, b: 1 } : { t: t / H, b: (b + 1) / H });
+    } catch (e) { return null; }
+  }
+  function textBottom(bs) {
+    var tb = -1e9;
+    bs.forEach(function (b) {
+      var tg = b.querySelector('img'); if (tg && /tags/i.test(tg.getAttribute('src') || '')) { var q = vis(tg), f = tagInk(tg); if (f) tb = Math.max(tb, q.t + f.b * q.h); return; }
+      if (media(b)) return;
+      texts(b).forEach(function (x) { tb = Math.max(tb, x.q.bottom); });
+      b.querySelectorAll('.btn, .sqs-block-button-element').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height) tb = Math.max(tb, q.bottom); });
     });
+    return tb;
+  }
+  function stack(list, gap, centre, y0) {   // one under another, the same gap; optionally the same width and centred
+    var bs = list.map(blk); if (bs.some(function (b) { return !b || !b.querySelector('video, img'); })) return;
     var ms = bs.map(function (b) { return b.querySelector('video, img'); }), rs = ms.map(vis);
-    if (rs.some(function (r) { return !(r.w > 20 && r.h > 20); })) { done(); return; }
-    var endGap = pag ? pag.getBoundingClientRect().top - Math.max.apply(null, rs.map(function (r) { return r.b; })) : null;
-    var W = rs[0].w, G = Math.round(innerWidth * 0.1), y = rs[0].t, cx = innerWidth / 2;
+    if (rs.some(function (r) { return !(r.w > 20 && r.h > 20); })) return;
+    var W = rs[0].w, y = y0 !== undefined ? y0 : rs[0].t, cx = innerWidth / 2;
     bs.forEach(function (b, i) {
-      var r = rs[i], s = 1;
-      if (ms[i].tagName === 'IMG' && Math.abs(r.w - W) > .5) { s = W / r.w; ms[i].style.scale = s.toFixed(4); r = vis(ms[i]); }
+      var r = rs[i];
+      if (centre && ms[i].tagName === 'IMG' && Math.abs(r.w - W) > .5) { ms[i].style.scale = (W / r.w).toFixed(4); r = vis(ms[i]); }
       b.style.position = 'relative';
-      b.style.left = (cx - (r.l + r.w / 2)).toFixed(1) + 'px';
+      if (centre) b.style.left = (cx - (r.l + r.w / 2)).toFixed(1) + 'px';
       b.style.top = ((parseFloat(b.style.top) || 0) + y - r.t).toFixed(1) + 'px';
       b.classList.add('st-v');
-      y += r.h + G;
+      y += r.h + gap;
     });
-    if (sec && endGap !== null) {
-      var nb = y - G, d = (pag.getBoundingClientRect().top - nb) - END;
-      if (Math.abs(d) > 1) sec.style.marginBottom = (-d).toFixed(0) + 'px';
-    }
-    var py = null;
-    paid.forEach(function (id) {
-      var b = document.querySelector('.fe-block-' + id), v = b && b.querySelector('video'); if (!v) return;
-      var r = vis(v); if (py === null) { py = r.b + PG; return; }
-      b.style.position = 'relative'; b.style.top = ((parseFloat(b.style.top) || 0) + py - r.t).toFixed(1) + 'px'; b.classList.add('st-v');
-      py = r.t + (py - r.t) + r.h + PG;
+  }
+  function run() {
+    var root = document.documentElement, secs = [].slice.call(document.querySelectorAll('main section'));
+    ids.concat.apply(ids, stacks).forEach(function (id) { var b = blk(id); if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
+    secs.forEach(function (x) { x.style.marginBottom = ''; });
+    [].forEach.call(document.querySelectorAll('.st-m'), function (b) { b.style.marginTop = b.style.marginBottom = ''; b._stdy = 0; b.classList.remove('st-m'); });
+    Object.keys(cfg.scale || {}).forEach(function (id) { var m = blk(id); m = m && m.querySelector('img'); if (m) { m.style.scale = ''; m.style.transformOrigin = ''; } });
+    if (innerWidth > 767 || /[?&]nost\b/.test(location.search)) return;
+    Object.keys(cfg.scale || {}).forEach(function (id) {   // shrink from its top left corner, so it stays in line
+      var m = blk(id); m = m && m.querySelector('img'); if (!m) return; var r = m.getBoundingClientRect(), q = vis(m);
+      m.style.transformOrigin = (q.l - r.left).toFixed(1) + 'px ' + (q.t - r.top).toFixed(1) + 'px'; m.style.scale = cfg.scale[id];
     });
-    secs.forEach(function (x, i) {
-      var hr = secs[i + 1] && secs[i + 1].querySelector('hr'); if (!hr) return;
-      var lb = -1e9;
-      [].forEach.call(x.querySelectorAll('.fe-block video, .fe-block img'), function (v) { var q = vis(v); if (q.h > 60) lb = Math.max(lb, q.b); });
-      if (lb < -1e8) return;
-      var d = Math.round(SEC - (hr.getBoundingClientRect().top - lb));
-      if (Math.abs(d) > 1) x.style.marginBottom = d + 'px';
+    var keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
+    root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
+    // each added line starts just above its own number (then moves to its place below)
+    [].forEach.call(document.querySelectorAll('.st-rule'), function (d) { if (d._num) d.style.top = (d._num.getBoundingClientRect().top - d.parentNode.getBoundingClientRect().top - 10).toFixed(1) + 'px'; });
+    var last = null, prevSec = null, lastSec = null, vfirst = ids.length ? blk(ids[0]) : null;
+    secs.forEach(function (s, si) {
+      var all = [].filter.call(s.querySelectorAll('.fe-block, .st-rule'), function (b) { return b.getClientRects().length && b.getBoundingClientRect().height > 0 && (isRule(b) || media(b) || texts(b).length || b.querySelector('img, video')); });
+      if (!all.length) return;
+      lastSec = s;
+      var rules = all.filter(isRule).sort(function (a, b) { return ruleTop(a) - ruleTop(b); });
+      // the pieces of this section: what comes before its first line (if anything), then from each line to the next
+      var cuts = [null].concat(rules);
+      var u0len = 0;
+      cuts.forEach(function (d, k) {
+        var nx = cuts[k + 1];
+        function unit() {
+          var from = d ? ruleTop(d) - 2 : -1e9, to = nx ? ruleTop(nx) - 2 : 1e9;
+          return all.filter(function (b) { if (isRule(b)) return false; var t = ctop(b); return t >= from && t < to; });
+        }
+        var ub = unit();
+        if (!d && !ub.length) return;
+        if (d) {
+          // the line sits LINE above the first letters under it
+          var it = inkTop(ub); if (it !== null) { var dl = (it - ruleTop(d)) - LINE; if (Math.abs(dl) > .5 && Math.abs(dl) < 80) shift(d, dl); }
+          // and SEC below the last picture above it: everything from the line down moves (or, at the top of a section, the section does)
+          if (last !== null) {
+            var dd = SEC - (ruleTop(d) - last);
+            if (Math.abs(dd) > .5) {
+              var first = k === 1 && !u0len;   // nothing of this section comes before this line
+              if (first && prevSec) prevSec.style.marginBottom = ((parseFloat(prevSec.style.marginBottom) || 0) + dd).toFixed(1) + 'px';
+              else { var from = ruleTop(d) - 2; all.forEach(function (b) { if (ctop(b) >= from) shift(b, dd); }); }
+            }
+          }
+          ub = unit();
+        } else u0len = ub.length;
+        // the first picture sits the same distance under the text (everything under it in this piece moves with it)
+        var tb = textBottom(ub);
+        if (tb > -1e8) {
+          var med = ub.filter(function (b) { var q = media(b); return q && q.t > tb - 5; });
+          if (med.length) {
+            var mt = Math.min.apply(null, med.map(function (b) { return media(b).t; }));
+            var want = (si === 0 && !d) ? TXT : (vfirst && ub.indexOf(vfirst) >= 0) ? TXT_V : TXT, dm = want - (mt - tb);
+            if (Math.abs(dm) > .5 && Math.abs(dm) < 160) med.forEach(function (b) { shift(b, dm); });
+          }
+        }
+        if (vfirst && ub.indexOf(vfirst) >= 0) stack(ids, Math.round(innerWidth * 0.1), true);
+        stacks.forEach(function (st) { var b = blk(st[0]); if (b && ub.indexOf(b) >= 0) stack(st, PG, false); });
+        ub.forEach(function (b) { var q = media(b); if (q) last = last === null ? q.b : Math.max(last, q.b); });
+      });
+      prevSec = s;
     });
-    done();
-    function done() {
-      keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
-      if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
-    }
+    var pag = document.querySelector('.item-pagination');
+    if (pag && lastSec && last !== null) { var de = END - (pag.getBoundingClientRect().top - last); lastSec.style.marginBottom = ((parseFloat(lastSec.style.marginBottom) || 0) + de).toFixed(1) + 'px'; }
+    keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
+    if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
   }
   window.__stRun = run; window.__afterOv = run;
   var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });

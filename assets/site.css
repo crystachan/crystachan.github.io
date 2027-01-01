@@ -351,3 +351,34 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
 }
 /* fades given only for phones stay off on larger screens, even before the script runs */
 @media (min-width:768px){.ga-m.ga-pending{opacity:1!important;transform:none!important;transition:none!important}.anim-m.anim-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important;transition:none!important}}
+/* the divider lines added on phones where Squarespace's phone layout hides them: the same line as the others */
+.st-rule{position:absolute;left:6vw;width:88vw;z-index:1;pointer-events:none}
+.st-rule hr{display:block;margin:0;height:1px;border:0;border-top:1px solid #000;background:transparent;opacity:.15}
+@media (min-width:768px){.st-rule{display:none}}
+/* Shophouse, phones: everything starts on the divider lines' left edge, measured from where the ink starts (as on the other project pages) */
+@media (max-width:767px){
+  .fe-block-cc823e8ec9e466e4f878{translate:0.682vw 0}
+  .fe-block-65785400082a98890ea5{translate:0.795vw 0}
+  .fe-block-e5d747b3ee10a959503f{translate:0.318vw 0}
+  .fe-block-427053db583f57c39357{translate:2.364vw 0}
+  .fe-block-b9c4693cef3b4e833a96{translate:0.091vw 0}
+  .fe-block-f3b9d67dc2c40a8badb2{translate:-0.273vw 0}
+  .fe-block-77ce856f141684d8c4d7{translate:-0.045vw 0}
+  .fe-block-1fa1b19a69cd3e195cb3{translate:0.068vw 0}
+  .fe-block-cdf750a911749486e96a{translate:-0.273vw 0}
+  .fe-block-9e1e7651a400d83a6b36{translate:-0.045vw 0}
+  .fe-block-d738c8f80270af16b9e4{translate:0.068vw 0}
+  .fe-block-dde4cbe5c8a6468a58ab{translate:-0.273vw 0}
+  .fe-block-b6c6571c045ff70a2ce8{translate:-0.045vw 0}
+  .fe-block-6deea7eaef920ad43972{translate:0.068vw 0}
+  .fe-block-01f7fdf49665857fc358{translate:-0.273vw 0}
+  .fe-block-eb258da9aeecf5b4e271{translate:-0.159vw 0}
+  .fe-block-d7057132b96d6578125c{translate:-1.159vw 0}
+  .fe-block-c2f7d59081cd8ccf1d66{translate:-0.205vw 0}
+  .fe-block-a66a7371b1be1778a07e{translate:0.591vw 0}
+  .fe-block-3aea2b2b2e148170b834{translate:-0.682vw 0}
+  .fe-block-99d5437e6622946abd85{translate:0.114vw 0}
+  .fe-block-7112183bd56cd88fee81{translate:0.227vw 0}
+  .fe-block-1834dc6326380aeb607f{translate:0.364vw 0}
+  .fe-block-55d0a652633cb22c2827{translate:-0.227vw 0}
+}
