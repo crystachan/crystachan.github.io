@@ -67,7 +67,7 @@
   }
   var domNext = 0;
   var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
-    var seqCP = /\/creativeprocess\//.test(location.pathname);   // Creative Process: a heading close above its text still comes first
+    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/dr-barbara-sturm\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm phones: the same timing)   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -862,6 +862,10 @@ document.addEventListener('transitionend', function (e) {
   if (!/\/dr-barbara-sturm\//.test(location.pathname)) return;
   var ids = ['b7d70cbd37a5895774b2', 'yui_3_17_2_1_1795909418913_14066', 'yui_3_17_2_1_1795908257231_13120', 'yui_3_17_2_1_1795838905586_10093',
              'yui_3_17_2_1_1795908514812_18024', 'yui_3_17_2_1_1795908514812_20484', '7bd9e3587ac8b6e7a14b', 'f70e65f1978988477cfb', '89e4ac6f3277e3100e51'];
+  // the three Paid Campaigns films sit closer together, with the same small gap as the Creative Process cutdowns
+  var paid = ['6fdbc9dd97e7e9abd089', '259688335a37815ef91a', '4ce36bb9f16f27b3aab0'], PG = 12;
+  // every section ends the same distance above the next divider line
+  var SEC = 48;
   function vis(v) {
     var r = v.getBoundingClientRect(), l = r.left, t = r.top, w = r.width, h = r.height;
     if (getComputedStyle(v).objectFit === 'contain') {
@@ -874,7 +878,9 @@ document.addEventListener('transitionend', function (e) {
     var bs = ids.map(function (id) { return document.querySelector('.fe-block-' + id); });
     var sec = bs[0] && bs[0].closest('section'), pag = document.querySelector('.item-pagination');
     bs.forEach(function (b) { if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
-    if (sec) sec.style.marginBottom = '';
+    var secs = [].slice.call(document.querySelectorAll('main section'));
+    secs.forEach(function (x) { x.style.marginBottom = ''; });
+    paid.forEach(function (id) { var b = document.querySelector('.fe-block-' + id); if (b) { b.style.top = ''; b.classList.remove('st-v'); } });
     if (innerWidth > 767 || bs.some(function (b) { return !b || !b.querySelector('video, img'); }) || /[?&]nost\b/.test(location.search)) return;
     var root = document.documentElement, keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
     root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
@@ -895,6 +901,21 @@ document.addEventListener('transitionend', function (e) {
       var nb = y - G, d = (pag.getBoundingClientRect().top - nb) - endGap;
       if (Math.abs(d) > 1) sec.style.marginBottom = (-d).toFixed(0) + 'px';
     }
+    var py = null;
+    paid.forEach(function (id) {
+      var b = document.querySelector('.fe-block-' + id), v = b && b.querySelector('video'); if (!v) return;
+      var r = vis(v); if (py === null) { py = r.b + PG; return; }
+      b.style.position = 'relative'; b.style.top = ((parseFloat(b.style.top) || 0) + py - r.t).toFixed(1) + 'px'; b.classList.add('st-v');
+      py = r.t + (py - r.t) + r.h + PG;
+    });
+    secs.forEach(function (x, i) {
+      var hr = secs[i + 1] && secs[i + 1].querySelector('hr'); if (!hr) return;
+      var lb = -1e9;
+      [].forEach.call(x.querySelectorAll('.fe-block video, .fe-block img'), function (v) { var q = vis(v); if (q.h > 60) lb = Math.max(lb, q.b); });
+      if (lb < -1e8) return;
+      var d = Math.round(SEC - (hr.getBoundingClientRect().top - lb));
+      if (Math.abs(d) > 1) x.style.marginBottom = d + 'px';
+    });
     done();
     function done() {
       keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
