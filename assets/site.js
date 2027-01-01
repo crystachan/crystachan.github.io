@@ -854,3 +854,57 @@ document.addEventListener('transitionend', function (e) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   addEventListener('load', run);
 })();
+
+// Dr. Barbara Sturm on phones: the vertical social videos (and the three animations after them) are all the same
+// width, centred on the page, with one even gap between them, a little tighter than Squarespace's uneven gaps.
+// The space above the first (under the text) and below the last (above Previous / Next) stays as it was.
+(function () {
+  if (!/\/dr-barbara-sturm\//.test(location.pathname)) return;
+  var ids = ['b7d70cbd37a5895774b2', 'yui_3_17_2_1_1795909418913_14066', 'yui_3_17_2_1_1795908257231_13120', 'yui_3_17_2_1_1795838905586_10093',
+             'yui_3_17_2_1_1795908514812_18024', 'yui_3_17_2_1_1795908514812_20484', '7bd9e3587ac8b6e7a14b', 'f70e65f1978988477cfb', '89e4ac6f3277e3100e51'];
+  function vis(v) {
+    var r = v.getBoundingClientRect(), l = r.left, t = r.top, w = r.width, h = r.height;
+    if (getComputedStyle(v).objectFit === 'contain') {
+      var nw = v.naturalWidth || v.videoWidth || +v.getAttribute('width'), nh = v.naturalHeight || v.videoHeight || +v.getAttribute('height');
+      if (nw && nh) { var k = Math.min(w / nw, h / nh); l += (w - nw * k) / 2; t += (h - nh * k) / 2; w = nw * k; h = nh * k; }
+    } else if (v.matches('video.native-video')) { l += w * .01; t += h * .01; w *= .98; h *= .98; }   // the 1% edge crop
+    return { l: l, t: t, w: w, h: h, b: t + h };
+  }
+  function run() {
+    var bs = ids.map(function (id) { return document.querySelector('.fe-block-' + id); });
+    var sec = bs[0] && bs[0].closest('section'), pag = document.querySelector('.item-pagination');
+    bs.forEach(function (b) { if (!b) return; b.style.top = ''; b.style.left = ''; b.classList.remove('st-v'); var m = b.querySelector('img'); if (m) m.style.scale = ''; });
+    if (sec) sec.style.marginBottom = '';
+    if (innerWidth > 767 || bs.some(function (b) { return !b || !b.querySelector('video, img'); }) || /[?&]nost\b/.test(location.search)) return;
+    var root = document.documentElement, keep = ['ov-hold', 'ov-measure', 'seq-measure'].filter(function (c) { return !root.classList.contains(c); });
+    root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
+    var ms = bs.map(function (b) { return b.querySelector('video, img'); }), rs = ms.map(vis);
+    if (rs.some(function (r) { return !(r.w > 20 && r.h > 20); })) { done(); return; }
+    var endGap = pag ? pag.getBoundingClientRect().top - Math.max.apply(null, rs.map(function (r) { return r.b; })) : null;
+    var W = rs[0].w, G = Math.round(innerWidth * 0.1), y = rs[0].t, cx = innerWidth / 2;
+    bs.forEach(function (b, i) {
+      var r = rs[i], s = 1;
+      if (ms[i].tagName === 'IMG' && Math.abs(r.w - W) > .5) { s = W / r.w; ms[i].style.scale = s.toFixed(4); r = vis(ms[i]); }
+      b.style.position = 'relative';
+      b.style.left = (cx - (r.l + r.w / 2)).toFixed(1) + 'px';
+      b.style.top = (y - r.t).toFixed(1) + 'px';
+      b.classList.add('st-v');
+      y += r.h + G;
+    });
+    if (sec && endGap !== null) {
+      var nb = y - G, d = (pag.getBoundingClientRect().top - nb) - endGap;
+      if (Math.abs(d) > 1) sec.style.marginBottom = (-d).toFixed(0) + 'px';
+    }
+    done();
+    function done() {
+      keep.forEach(function (c) { if (c !== 'ov-hold') root.classList.remove(c); });
+      if (keep.indexOf('ov-hold') >= 0) requestAnimationFrame(function () { if (!root.classList.contains('ov-measure')) root.classList.remove('ov-hold'); });
+    }
+  }
+  window.__stRun = run;
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 150); });
+  run();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  addEventListener('load', run);
+  ids.forEach(function (id) { var m = document.querySelector('.fe-block-' + id + ' img'); if (m && !m.complete) m.addEventListener('load', function () { clearTimeout(t); t = setTimeout(run, 50); }); });
+})();

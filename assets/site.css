@@ -302,3 +302,28 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-yui_3_17_2_1_1796058362937_1303{position:relative;top:28px}
   [data-section-id="6b066659c705dd24f43dc152"]{padding-bottom:28px}
 }
+/* Dr. Barbara Sturm, phones: every heading, label, tag row, paragraph and the button start on one line (the divider lines' left edge); a nudge on top of the
+   shared-edge tidy, measured from where the letters' ink actually starts */
+@media (max-width:767px){
+  .fe-block-d1f438ef34a477eef4c9{translate:1.136vw 0}
+  .fe-block-76ba5687b3d93655f0f3{translate:0.909vw 0}
+  .fe-block-yui_3_17_2_1_1681090919772_28521{translate:0.318vw 0}
+  .fe-block-yui_3_17_2_1_1795711273313_31105{translate:1.614vw 0}
+  .fe-block-f5ee37f34a7bdfdd26b8{translate:-0.273vw 0}
+  .fe-block-09f2497d4b0ecb4990d8{translate:-0.273vw 0}
+  .fe-block-91ebb390286f448fac7b{translate:-0.273vw 0}
+  .fe-block-3a5ff9941593b66b38db{translate:-0.273vw 0}
+  .fe-block-dfedf59baa6e4a3d7ab8{translate:-0.273vw 0}
+  .fe-block-411b3fa23b831871b60c{translate:-0.227vw 0}
+  .fe-block-a6bf4aa1b6a62034dda1{translate:-0.045vw 0}
+  .fe-block-dd9b19b42fe36ad74627{translate:-0.091vw 0}
+  .fe-block-5c1c036032ac6bbda854{translate:-0.273vw 0}
+  .fe-block-be8e04963bc77db408a4{left:0.795vw}
+  .fe-block-8a0ae32273aff8f60071{translate:-0.977vw 0}
+  .fe-block-40f8f8412c2407957648{translate:-0.591vw 0}
+  .fe-block-f0adb226eee1aa979253{translate:0.455vw 0}
+  .fe-block-175b45fcd53d2638c64d{translate:0.250vw 0}
+  .fe-block-b8977f1723b2fd5ed809{translate:0.182vw 0}
+  .fe-block-393f1bde4972b18e928b{translate:0.318vw 0}
+  .fe-block-72b36b7735ec93da8e32{translate:0.318vw 0}
+}
