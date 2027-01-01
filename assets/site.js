@@ -16,6 +16,8 @@
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
   var els = document.querySelectorAll('.anim-pending, .ga-pending');
+  // Creative Process: mark what fades in, for the one consistent fade-up in the stylesheet
+  if (document.documentElement.classList.contains('cp-page')) [].forEach.call(els, function (e) { if (e.closest('main, .site-footer')) e.classList.add('cpf'); });
   // reveal; if the overlap check is mid-measure (animations briefly off), wait a frame so the slide-in is seen
   // Like Squarespace, the first slide/fade-ins start once the page has settled (fonts in, then a short beat),
   // so the text is seen moving in properly rather than flicking straight into place. Capped so nothing waits long.
