@@ -421,3 +421,5 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-ef5d0f73fa651d38e095,.fe-block-2ef49677bd8c84b6b9e9,.fe-block-14eca35946e57643a644{translate:0 -41px}
   [data-section-id="6b05a0377bfc415d40a4ed0b"]{margin-bottom:-41px}
 }
+/* Dr. Barbara Sturm, larger screens: the project videos fade up too (their box has no height of its own, so a set rise) */
+@media (min-width:768px){main .video-wrap.ga-s.ga-pending:not(.ga-m){transform:translateY(60px)}}
