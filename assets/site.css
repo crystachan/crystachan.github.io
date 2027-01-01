@@ -415,3 +415,9 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-3c76cc6d4bb5bff2dba9{translate:-0.568vw 0}
   .fe-block-7afc16492486cc6679d2{translate:0.136vw 0}
 }
+/* About page, phones: the heading sits closer under the skills line (everything below moves up with it) */
+@media (max-width:767px){
+  .fe-block-f7407f6f77057905bd5b{translate:-0.114vw -41px}
+  .fe-block-ef5d0f73fa651d38e095,.fe-block-2ef49677bd8c84b6b9e9,.fe-block-14eca35946e57643a644{translate:0 -41px}
+  [data-section-id="6b05a0377bfc415d40a4ed0b"]{margin-bottom:-41px}
+}
