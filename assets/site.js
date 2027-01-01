@@ -16,7 +16,7 @@
 // Project pages on phones: a numbered project with no divider line above it (Squarespace's phone layout hides some)
 // gets one, like every other project. Made before the fade-ins are set up, so the line fades up in its place too.
 (function () {
-  if (innerWidth > 767 || !/\/crystalchan\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname)) return;
+  if (innerWidth > 767 || !/\/crystalchan\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname)) return;
   var blocks = [].slice.call(document.querySelectorAll('main .fe-block')).filter(function (b) { return b.getClientRects().length && b.offsetHeight; });
   blocks.forEach(function (b) {
     var tx = b.querySelector('[data-t]'); if (!tx || !/^\d\d\.$/.test(tx.textContent.trim())) return;
@@ -83,8 +83,8 @@
   }
   var domNext = 0;
   var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
-    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
-    var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
+    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
+    var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -140,7 +140,7 @@
       if (!ok) return;
       var wait = seqLast + SEQ_GAP - performance.now();
       // a divider line waits until no text is passing over it (text above may still be sliding into place)
-      if (e._rule && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
+      if (e._rule && !seqFast && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
       // the visitor is scrolling faster than the cascade: catch up rather than let things show late
       if (r.top < innerHeight * (seqFast ? 1 : seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
@@ -175,7 +175,7 @@
         // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
         var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
         // the player paints its own preview a moment after it loads; slide up once that is showing
-        if (fr._ld) setTimeout(go2, 300); else { fr.addEventListener('load', function () { setTimeout(go2, 600); }); setTimeout(go2, 1500); }
+        if (fr._ld) setTimeout(go2, seqFast ? 150 : 300); else { fr.addEventListener('load', function () { setTimeout(go2, seqFast ? 300 : 600); }); setTimeout(go2, seqFast ? 600 : 1500); }   // (project pages on phones: never hold the rest back for long)
         if (fr.loading === 'lazy') fr.loading = 'eager';
       } else unpend(el);
     });
@@ -189,6 +189,8 @@
     var eager = function () { [].forEach.call(grid.querySelectorAll('img[loading="lazy"]'), function (i) { i.loading = 'eager'; }); };
     if (document.readyState === 'complete') eager(); else addEventListener('load', function () { setTimeout(eager, 300); });
   }
+  // project pages on phones: the players start loading as soon as the page has, so they are ready when scrolled to
+  if (seqFast) { var eagerF = function () { [].forEach.call(document.querySelectorAll('.embed-box iframe[loading="lazy"]'), function (f) { f.loading = 'eager'; }); }; if (document.readyState === 'complete') eagerF(); else addEventListener('load', function () { setTimeout(eagerF, 300); }); }
   // note players that finish loading before they scroll into view, so they are not waited on again
   [].forEach.call(document.querySelectorAll('.embed-box iframe'), function (f) { f.addEventListener('load', function () { f._ld = true; }); });
   els.forEach(function (el) { (el.closest('.portfolio-grid') ? ioWork : io).observe(el); });
@@ -890,7 +892,13 @@ document.addEventListener('transitionend', function (e) {
       ids: ['316dbf0c2c1c94235b98', '3f1f6c9589b2f0a8d60c', '749879068c34dd6091e3'], stacks: [] },
     'shophouse': {
       ids: [], stacks: [['yui_3_17_2_1_1796273140528_10390', '12475ffc199df1bbe1b4', '13c3af7c8d52b5b5cb65']],
-      scale: { '427053db583f57c39357': 18.5 / 23.5 } }   // its top row of tags was drawn larger than on the other pages
+      scale: { '427053db583f57c39357': 18.5 / 23.5 } },   // its top row of tags was drawn larger than on the other pages
+    'kids-tv-shows': {
+      ids: [], stacks: [['1581d64687e012ee00ee', 'fdd7ad9f7306d1fb91f4']], grid: 11,
+      scale: { '699bfd35b7f1be874607': 18.5 / 21.5, '07fa0bfc19b5a1271f73': 21 / 22.25, '354eafbc7166c009736a': 21 / 22.25, '60a2d8aa9ff504a464ac': 21 / 22.25, '519fd1aa42c3f90614ea': 21 / 22.25 } },   // its rows of tags were drawn a little larger
+    'nexusstudios': {
+      ids: [], stacks: [['5306d9a61b87033396b6', '58155570eff46590db35', '526a3364ec45f4aa1ebc', '6e5f99b6b14f989a8cac']], grid: 11,
+      sub: [['9c1e3de8351788d5a361', '9de7166c2bb6462e57e2']] }   // a subtitle Squarespace left stuck to the screen, far below its title
   };
   var m0 = location.pathname.match(/\/crystalchan\/([^\/]+)\//), cfg = m0 && P[m0[1]];
   if (!cfg) return;
@@ -900,6 +908,7 @@ document.addEventListener('transitionend', function (e) {
   var LINE = 31;   // divider line to the first letters under it
   var TXT = 31, TXT_V = 60;   // text (or the last row of tags) to the picture below it; a little more above the vertical videos
   function blk(id) { return document.querySelector('.fe-block-' + id); }
+  function pic(b) { return b.querySelector('.embed-box') || b.querySelector('video, img'); }   // its picture, film or embedded player
   function vis(v) {
     var r = v.getBoundingClientRect(), l = r.left, t = r.top, w = r.width, h = r.height;
     if (getComputedStyle(v).objectFit === 'contain') {
@@ -925,13 +934,13 @@ document.addEventListener('transitionend', function (e) {
   function isRule(b) { return b.classList.contains('st-rule') || !!b.querySelector('hr'); }
   function ruleTop(b) { return (b.querySelector('hr') || b).getBoundingClientRect().top; }
   function media(b) {   // a picture or film (the rows of tags are pictures too, but count as text)
-    var v = b.querySelector('video, img'); if (!v || (v.tagName === 'IMG' && /tags/i.test(v.getAttribute('src') || ''))) return null;
+    var v = pic(b); if (!v || (v.tagName === 'IMG' && /tags/i.test(v.getAttribute('src') || ''))) return null;
     var q = vis(v); return q.h > 40 ? q : null;
   }
   // where a block's content starts (its letters, the picture itself, or the line), not its sometimes taller box
   function ctop(b) {
     if (isRule(b)) return ruleTop(b);
-    var t = 1e9, v = b.querySelector('video, img'); if (v) t = vis(v).t;
+    var t = 1e9, v = pic(b); if (v) t = vis(v).t;
     texts(b).forEach(function (x) { t = Math.min(t, x.q.top); });
     b.querySelectorAll('.btn').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height) t = Math.min(t, q.top); });
     return t;
@@ -968,8 +977,8 @@ document.addEventListener('transitionend', function (e) {
     return tb;
   }
   function stack(list, gap, centre, y0) {   // one under another, the same gap; optionally the same width and centred
-    var bs = list.map(blk); if (bs.some(function (b) { return !b || !b.querySelector('video, img'); })) return;
-    var ms = bs.map(function (b) { return b.querySelector('video, img'); }), rs = ms.map(vis);
+    var bs = list.map(blk); if (bs.some(function (b) { return !b || !pic(b); })) return;
+    var ms = bs.map(pic), rs = ms.map(vis);
     if (rs.some(function (r) { return !(r.w > 20 && r.h > 20); })) return;
     var W = rs[0].w, y = y0 !== undefined ? y0 : rs[0].t, cx = innerWidth / 2;
     bs.forEach(function (b, i) {
@@ -997,9 +1006,19 @@ document.addEventListener('transitionend', function (e) {
     root.classList.add('ov-hold', 'ov-measure', 'seq-measure');
     // each added line starts just above its own number (then moves to its place below)
     [].forEach.call(document.querySelectorAll('.st-rule'), function (d) { if (d._num) d.style.top = (d._num.getBoundingClientRect().top - d.parentNode.getBoundingClientRect().top - 10).toFixed(1) + 'px'; });
+    (cfg.sub || []).forEach(function (pr) {   // a subtitle goes straight under its title, and what followed the title moves down to make room
+      var sb = blk(pr[0]), ti = blk(pr[1]); if (!sb || !ti) return;
+      sb.style.position = 'relative'; sb.style.marginTop = sb.style.marginBottom = '';
+      var sec = ti.closest('section'), tb0 = textBottom([ti]), tt0 = ctop(ti), tt = texts(sb); if (!tt.length) return;
+      var below = [].filter.call(sec.querySelectorAll('.fe-block'), function (b) { return b !== sb && b !== ti && b.getClientRects().length && !isRule(b) && ctop(b) > tt0 + 5; });
+      if (!below.length) return;
+      var st = Math.min.apply(null, tt.map(function (x) { return x.q.top; })), sbb = Math.max.apply(null, tt.map(function (x) { return x.q.bottom; }));
+      shift(sb, tb0 + 5 - st);
+      below.forEach(function (b) { shift(b, (sbb - st) + 2); });
+    });
     var last = null, prevSec = null, lastSec = null, vfirst = ids.length ? blk(ids[0]) : null;
     secs.forEach(function (s, si) {
-      var all = [].filter.call(s.querySelectorAll('.fe-block, .st-rule'), function (b) { return b.getClientRects().length && b.getBoundingClientRect().height > 0 && (isRule(b) || media(b) || texts(b).length || b.querySelector('img, video')); });
+      var all = [].filter.call(s.querySelectorAll('.fe-block, .st-rule'), function (b) { return b.getClientRects().length && b.getBoundingClientRect().height > 0 && (isRule(b) || media(b) || texts(b).length || pic(b)); });
       if (!all.length) return;
       lastSec = s;
       var rules = all.filter(isRule).sort(function (a, b) { return ruleTop(a) - ruleTop(b); });
@@ -1039,7 +1058,16 @@ document.addEventListener('transitionend', function (e) {
           }
         }
         if (vfirst && ub.indexOf(vfirst) >= 0) stack(ids, Math.round(innerWidth * 0.1), true);
-        stacks.forEach(function (st) { var b = blk(st[0]); if (b && ub.indexOf(b) >= 0) stack(st, PG, false); });
+        stacks.forEach(function (st) { var b = blk(st[0]); if (b && ub.indexOf(b) >= 0) stack(st, cfg.grid || PG, false); });
+        if (cfg.grid) {   // rows of pictures and films: the same gap down as across
+          for (var guard = 0; guard < 20; guard++) {
+            var ms = ub.map(function (b) { return { b: b, q: media(b) }; }).filter(function (x) { return x.q && x.q.t > tb - 5; }).sort(function (a, b) { return a.q.t - b.q.t; });
+            var rows = []; ms.forEach(function (x) { var r = rows[rows.length - 1]; if (r && Math.abs(x.q.t - r.t) < 8) { r.bs.push(x.b); r.b = Math.max(r.b, x.q.b); } else rows.push({ t: x.q.t, b: x.q.b, bs: [x.b] }); });
+            var moved = false;
+            for (var ri = 1; ri < rows.length; ri++) { var dg = rows[ri - 1].b + cfg.grid - rows[ri].t; if (Math.abs(dg) > .5) { rows.slice(ri).forEach(function (r) { r.bs.forEach(function (b) { shift(b, dg); }); }); moved = true; break; } }
+            if (!moved) break;
+          }
+        }
         ub.forEach(function (b) { var q = media(b); if (q) last = last === null ? q.b : Math.max(last, q.b); });
       });
       prevSec = s;

@@ -382,3 +382,36 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-1834dc6326380aeb607f{translate:0.364vw 0}
   .fe-block-55d0a652633cb22c2827{translate:-0.227vw 0}
 }
+/* Nexus Studios, phones: everything starts on the divider lines' left edge (measured from the ink) */
+@media (max-width:767px){
+  .fe-block-e963d0e729573d9664f6{translate:0.455vw 0}
+  .fe-block-4e22923fe66a5a8d9509{translate:0.318vw 0}
+  .fe-block-4cdee60721181b7473ed{translate:1.614vw 0}
+  .fe-block-aca26d82ab8585e2e01e{translate:-0.341vw 0}
+  .fe-block-9de7166c2bb6462e57e2{translate:-0.341vw 0}
+  .fe-block-d51b34164c3416feb6f1{translate:-0.341vw 0}
+  .fe-block-bc5bcd665b9693a9f9cd{translate:-0.341vw 0}
+  .fe-block-9f76e27286284e1c0e8b{translate:-0.341vw 0}
+  .fe-block-7786d1744ac84e591bed{translate:-0.114vw 0}
+  .fe-block-72e89a0f6521b72e4e07{translate:-0.341vw 0}
+  .fe-block-12e3e45d86b9a4f0b034{translate:-0.386vw 0}
+  .fe-block-e5fd08cb2c9e7e704d46{translate:0.091vw 0}
+}
+/* Moonbug Entertainment, phones: everything starts on the divider lines' left edge (measured from the ink) */
+@media (max-width:767px){
+  .fe-block-c1a44ad5bf625b81be62{translate:0.795vw 0}
+  .fe-block-52cad833afa5f402f9f7{translate:1.023vw 0}
+  .fe-block-10104648fbb04b625962{translate:0.773vw 0}
+  .fe-block-699bfd35b7f1be874607{translate:1.227vw 0}
+  .fe-block-5911b6c5fc629d7463e1{translate:-0.341vw 0}
+  .fe-block-cee19c6e052d15355558{translate:-0.455vw 0}
+  .fe-block-eda09c46b4d2232a10ec{translate:-0.341vw 0}
+  .fe-block-6838d1a06cae93e99f2b{translate:-0.227vw 0}
+  .fe-block-347fa4f25fe999735ce5{translate:-0.341vw 0}
+  .fe-block-41ebd36f5dd4c27ef8b6{translate:-0.227vw 0}
+  .fe-block-cb397577c8b79444fabf{translate:-0.341vw 0}
+  .fe-block-c03d199d045e83e72d8b{translate:-0.386vw 0}
+  .fe-block-e49d4881962e0a2308a2{translate:-0.341vw 0}
+  .fe-block-3c76cc6d4bb5bff2dba9{translate:-0.568vw 0}
+  .fe-block-7afc16492486cc6679d2{translate:0.136vw 0}
+}
