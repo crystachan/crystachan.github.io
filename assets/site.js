@@ -15,6 +15,8 @@
 
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
+  // fades given only for phones (ga-m) stay off on larger screens
+  if (innerWidth >= 768) [].forEach.call(document.querySelectorAll('.ga-m.ga-pending'), function (e) { e.classList.remove('ga-pending'); });
   var els = document.querySelectorAll('.anim-pending, .ga-pending');
   // Creative Process: mark what fades in, for the one consistent fade-up in the stylesheet
   if (document.documentElement.classList.contains('cp-page')) [].forEach.call(els, function (e) { if (e.closest('main, .site-footer')) e.classList.add('cpf'); });
@@ -67,7 +69,8 @@
   }
   var domNext = 0;
   var seqHome = !!document.querySelector('.grid-item.dom'), seqOn = seqHome || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : 160, RULE_MAX = 700;
-    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm and Aura Reality phones: the same timing)   // Creative Process: a heading close above its text still comes first
+    var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768);   // (Dr. Barbara Sturm and Aura Reality phones: the same timing)
+    var seqFast = /\/(dr-barbara-sturm|aura-reality)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
     var cand = Array.prototype.filter.call(els, function (e) { return seqHome ? e.matches('.dom') : !e.closest('header, .header, .burger') && !e.matches('.burger'); });
     // something nested inside another fading block comes in with it, not as a separate step
@@ -125,13 +128,13 @@
       // a divider line waits until no text is passing over it (text above may still be sliding into place)
       if (e._rule && !ruleClear(e) && performance.now() - seqLast < 1400) wait = Math.max(wait, 50);
       // the visitor is scrolling faster than the cascade: catch up rather than let things show late
-      if (r.top < innerHeight * (seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
+      if (r.top < innerHeight * (seqFast ? 1 : seqCP ? 0.5 : 0.3) && !e._rule) wait = seqCP ? Math.min(wait, seqLast + 70 - performance.now()) : 0;   // Creative Process: still one after another, just quicker
       if (wait > 0) { seqTimer = setTimeout(function () { seqTimer = 0; pump(); }, wait); return; }
       seqLast = performance.now();
       for (; seqI < j; seqI++) { release(seq[seqI]); seqEnd = Math.max(seqEnd, seqLast + motionMs(seq[seqI])); }
     }
   }
-  if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * (seqCP ? 0.5 : 0.3)) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
+  if (seqOn) addEventListener('scroll', function () { var e = seq[seqI]; if (seqTimer && e && !e._rule && e.getBoundingClientRect().top < innerHeight * (seqFast ? 1 : seqCP ? 0.5 : 0.3)) { clearTimeout(seqTimer); seqTimer = 0; } pump(); }, { passive: true });
   var sb2 = document.querySelector('img[src*="storyboard-row2"]'); sb2 = sb2 && sb2.closest('.ga');
   var lbRows = [].slice.call(document.querySelectorAll('.lb-row'));
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -164,7 +167,7 @@
     });
   }
   // Creative Process on phones: things wait until they are a little way onto the screen, so the fade-up is seen
-  var io = new IntersectionObserver(seen, { rootMargin: (seqCP && innerWidth < 768) ? '0px 0px -15% 0px' : '0px 0px 0px 0px', threshold: 0 });
+  var io = new IntersectionObserver(seen, { rootMargin: (seqCP && innerWidth < 768 && !seqFast) ? '0px 0px -15% 0px' : '0px 0px 0px 0px', threshold: 0 });
   // home page Selected Work: fade in once it has clearly come onto the screen (not before, not long after)
   var ioWork = new IntersectionObserver(seen, { rootMargin: '0px 0px -10% 0px', threshold: 0 });   // once its top is a little way up the screen
   var grid = document.querySelector('.portfolio-grid');
