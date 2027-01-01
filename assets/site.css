@@ -295,3 +295,10 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   html.cp-page:not(.seq-measure):not(.ov-measure) .site-footer .ga.ga-pending.cpf.cpf.cpf.cpf.cpf{transform:translateY(24px)!important;opacity:0!important}
   html.cp-page:not(.seq-measure):not(.ov-measure) main :is(.ga-pending,.anim-pending) :is(.ga-pending,.anim-pending).cpf.cpf.cpf.cpf.cpf{transform:none!important}
 }
+/* Apple page, phones: the list of skills on two lines (same size and spacing as the About page), and more room above the showreel button */
+@media (max-width:767px){
+  .fe-block-yui_3_17_2_1_1795581712191_1231 p,.fe-block-yui_3_17_2_1_1795581712191_1231 .sqsrte-scaled-text{line-height:0!important}
+  .fe-block-yui_3_17_2_1_1795581712191_1231 [data-t="3"]{line-height:1.55!important}
+  .fe-block-yui_3_17_2_1_1796058362937_1303{position:relative;top:28px}
+  [data-section-id="6b066659c705dd24f43dc152"]{padding-bottom:28px}
+}
