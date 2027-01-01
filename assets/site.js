@@ -146,6 +146,12 @@
         var done = false, show = function () { if (done) return; done = true; requestAnimationFrame(function () { unpend(el); }); };
         img.addEventListener('load', show); img.addEventListener('error', show); setTimeout(show, 1500);
         if (img.loading === 'lazy') img.loading = 'eager';
+      } else if (el.querySelector && el.querySelector('video.native-video[poster]:not([data-autoplay])')) {
+        // a click-to-play video: wait for its cover picture, so an empty (black) frame is never what fades up
+        var pv = el.querySelector('video.native-video[poster]:not([data-autoplay])'), pdone = false, pshow = function () { if (pdone) return; pdone = true; requestAnimationFrame(function () { unpend(el); }); };
+        var pi = new Image(); pi.onload = pi.onerror = function () { (pi.decode ? pi.decode().catch(function () {}) : Promise.resolve()).then(pshow); }; pi.src = pv.getAttribute('poster');
+        if (pi.complete && pi.naturalWidth) pshow();
+        setTimeout(pshow, 8000);   // (only if the picture never answers)
       } else if (el.matches('.embed-box') && el.querySelector('iframe') && !el.querySelector('.vthumb')) {
         // a video player with no thumbnail: fade it up once the player has loaded, so it isn't blank during the fade
         var fr = el.querySelector('iframe'), went = false, go2 = function () { if (went) return; went = true; requestAnimationFrame(function () { unpend(el); }); };
@@ -167,6 +173,9 @@
   // note players that finish loading before they scroll into view, so they are not waited on again
   [].forEach.call(document.querySelectorAll('.embed-box iframe'), function (f) { f.addEventListener('load', function () { f._ld = true; }); });
   els.forEach(function (el) { (el.closest('.portfolio-grid') ? ioWork : io).observe(el); });
+  // fetch the videos' cover pictures once the page has loaded, so they are ready before the visitor scrolls to them
+  var posters = function () { [].forEach.call(document.querySelectorAll('video.native-video[poster]'), function (v) { var i = new Image(); i.src = v.getAttribute('poster'); }); };
+  if (document.readyState === 'complete') setTimeout(posters, 300); else addEventListener('load', function () { setTimeout(posters, 300); });
 })();
 
 // Autoplaying background videos (home page loop): muted, no controls, and they keep playing.
@@ -176,7 +185,8 @@
   var vids = [].slice.call(document.querySelectorAll('video[data-autoplay]'));
   if (!vids.length) return;
   function setup(v) {
-    v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.loop = true; v.autoplay = true;
+    var lazy = v.classList.contains('gifv');   // Creative Process animations: only fetched and played once near the screen
+    v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.loop = true; v.autoplay = !lazy;
     v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
     v.controls = false; v.removeAttribute('controls');
     v.disablePictureInPicture = true; v.setAttribute('disablepictureinpicture', '');
@@ -192,6 +202,7 @@
   }
   function tryPlay(v) {
     if (!v.paused || v._inView === false || document.hidden) return;
+    if (v.classList.contains('gifv') && !v._inView) return;
     v.muted = true; v.controls = false;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
@@ -217,7 +228,10 @@
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { var v = e.target; v._inView = e.isIntersecting; if (e.isIntersecting) tryPlay(v); });
   });
-  vids.forEach(function (v) { io.observe(v); });
+  var ioNear = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { var v = e.target; v._inView = e.isIntersecting; if (e.isIntersecting) { if (v.preload !== 'auto') v.preload = 'auto'; tryPlay(v); } });
+  }, { rootMargin: '600px 0px 600px 0px' });
+  vids.forEach(function (v) { (v.classList.contains('gifv') ? ioNear : io).observe(v); });
 })();
 
 
