@@ -350,7 +350,17 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
   .fe-block-ba16ebcc334de7b86b74{translate:0.318vw 0}
 }
 /* fades given only for phones stay off on larger screens, even before the script runs */
-@media (min-width:768px){.ga-m.ga-pending{opacity:1!important;transform:none!important;transition:none!important}.anim-m.anim-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important;transition:none!important}}
+/* desktop: these phone fades stay off (as before); iPad (html.tab): the headings, numbers and labels fade up too */
+@media (min-width:768px){
+  html:not(.tab) .ga-m.ga-pending,html:not(.tab) .ga-t.ga-pending{opacity:1!important;transform:none!important;transition:none!important}
+  html:not(.tab) .anim-m.anim-pending,html:not(.tab) .anim-t.anim-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important;transition:none!important}
+  html.tab .ga-m,html.tab .ga-t{transition:opacity .8s ease var(--gd,0s),transform .8s ease var(--gd,0s)}
+  html.tab .ga-m.ga-pending,html.tab .ga-t.ga-pending{opacity:0;transform:translateY(20px)}
+  html.tab .fe-block.anim-m,html.tab .fe-block.anim-t{transition:opacity .8s ease,transform .8s ease}
+  html.tab:not(.seq-measure):not(.ov-measure) .fe-block.anim-m.anim-pending,html.tab:not(.seq-measure):not(.ov-measure) .fe-block.anim-t.anim-pending{opacity:0!important;transform:translateY(20px) var(--bt,translate(0,0))!important}
+}
+/* phones: the iPad-only fades stay off */
+@media (max-width:767px){.ga-t.ga-pending{opacity:1!important;transform:none!important;transition:none!important}.anim-t.anim-pending{opacity:var(--bo,1)!important;transform:var(--bt,none)!important;transition:none!important}}
 /* the divider lines added on phones where Squarespace's phone layout hides them: the same line as the others */
 .st-rule{position:absolute;left:6vw;width:88vw;z-index:1;pointer-events:none}
 .st-rule hr{display:block;margin:0;height:1px;border:0;border-top:1px solid #000;background:transparent;opacity:.15}

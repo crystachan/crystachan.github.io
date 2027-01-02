@@ -31,10 +31,18 @@
   if (sb && ti && tg) { var y0 = ti.getBoundingClientRect().bottom + scrollY; sb.setAttribute('data-seq-at', y0.toFixed(0)); tg.setAttribute('data-seq-at', (y0 + 10).toFixed(0)); }
 })();
 
+// About: the photo comes in after all the text (top to bottom: skills line, "I'm Crystal", the paragraphs, then the photo)
+(function () {
+  if (!/^\/about\//.test(location.pathname)) return;
+  var ph = document.querySelector('.fe-block-2ef49677bd8c84b6b9e9'); if (ph) ph.setAttribute('data-seq-at', '999999');
+})();
+
 // "Appear" animations: blocks start in their animated-from state and settle when scrolled into view
 (function () {
-  // fades given only for phones (ga-m) stay off on larger screens
-  if (innerWidth >= 768) [].forEach.call(document.querySelectorAll('.ga-m.ga-pending, .anim-m.anim-pending'), function (e) { e.classList.remove('ga-pending', 'anim-pending'); });
+  // fades given only for phones (ga-m) and iPad (ga-t) stay off where they don't belong: desktop keeps just its own
+  var isTab = document.documentElement.classList.contains('tab');
+  if (innerWidth >= 768 && !isTab) [].forEach.call(document.querySelectorAll('.ga-m.ga-pending, .anim-m.anim-pending, .ga-t.ga-pending, .anim-t.anim-pending'), function (e) { e.classList.remove('ga-pending', 'anim-pending'); });
+  if (innerWidth < 768) [].forEach.call(document.querySelectorAll('.ga-t.ga-pending, .anim-t.anim-pending'), function (e) { e.classList.remove('ga-pending', 'anim-pending'); });
   var els = document.querySelectorAll('.anim-pending, .ga-pending');
   // Creative Process: mark what fades in, for the one consistent fade-up in the stylesheet
   if (document.documentElement.classList.contains('cp-page')) [].forEach.call(els, function (e) { if (e.closest('main, .site-footer')) e.classList.add('cpf'); });
@@ -86,7 +94,7 @@
     }
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqAbout = /^\/about\//.test(location.pathname) && innerWidth < 768, seqOn = seqHome || seqAbout || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : seqAbout ? 200 : 160, RULE_MAX = 700;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqAbout = /^\/about\//.test(location.pathname) && (innerWidth < 768 || document.documentElement.classList.contains('tab')), seqOn = seqHome || seqAbout || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : seqAbout ? 200 : 160, RULE_MAX = 700;
     var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
     var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
