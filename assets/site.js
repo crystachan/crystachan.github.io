@@ -1,3 +1,29 @@
+// Moonbug on larger screens (desktop, iPad): the gap between section 04 and 05 was twice the others; it is made the
+// same as the gap between the other sections, with the divider line centred in it
+(function () {
+  if (!/\/crystalchan\/kids-tv-shows\//.test(location.pathname)) return;
+  function q(id) { return document.querySelector('.fe-block-' + id); }
+  var hr = q('377dbe1aabb7349cb623'), moved = ['7afc16492486cc6679d2', 'e49d4881962e0a2308a2', '3c76cc6d4bb5bff2dba9', '5e8b95e3603c31d0e1d4', '1581d64687e012ee00ee', 'fdd7ad9f7306d1fb91f4'].map(q);
+  function byPre(k) { return document.querySelector('[class*="fe-block-' + k + '"]'); }
+  var s3 = [byPre('f1cb4f4e'), byPre('f9a8bbdb')], v4 = byPre('93dd78ee'), i4 = byPre('2ab99593'), n5 = q('e49d4881962e0a2308a2');
+  if (!hr || !n5 || !v4 || !i4 || !s3[0] || !s3[1] || moved.some(function (b) { return !b; })) return;
+  var sec = hr.closest('section');
+  function fit() {
+    var all = moved.concat([hr]);
+    all.forEach(function (b) { b.style.translate = ''; }); sec.style.marginBottom = '';
+    if (innerWidth < 768) return;   // phones have their own spacing
+    var T = function (e) { return e.getBoundingClientRect().top; }, B = function (e) { return e.getBoundingClientRect().bottom; };
+    var want = T(v4) - Math.max(B(s3[0]), B(s3[1])), imgB = B(i4), d = (T(n5) - imgB) - want;
+    if (!(d > 4)) return;
+    moved.forEach(function (b) { b.style.translate = '0 ' + (-d) + 'px'; });
+    var hrLine = hr.querySelector('hr') || hr, lt = T(hrLine), hd = lt - (imgB + want / 2);
+    hr.style.translate = '0 ' + (-hd) + 'px';
+    sec.style.marginBottom = (-d) + 'px';
+  }
+  fit(); addEventListener('load', fit);
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(fit, 100); });
+})();
+
 // Mobile menu
 (function () {
   var burger = document.querySelector('.burger');
