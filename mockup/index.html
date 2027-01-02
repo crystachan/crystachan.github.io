@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head><script>document.documentElement.classList.add("js-wait");setTimeout(function(){document.documentElement.classList.remove("js-wait")},8000)</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><script id="pm-fit">(function(){var d=document.documentElement,m=document.querySelector('meta[name=viewport]');function fit(){var sw=Math.min(screen.width,screen.height),port=matchMedia('(orientation: portrait)').matches,ph=sw<=440&&Math.max(screen.width,screen.height)<1000;if(window.name==='pm-phone'){ph=true;port=true;sw=440}var tab=window.name==='pm-tablet'||(!ph&&sw>=700&&navigator.maxTouchPoints>0);var c=ph&&port&&sw<440?'width=440':tab?'width=1440':'width=device-width, initial-scale=1';if(m&&m.content!==c)m.content=c;[['--vm','14.4px'],['--v1','9px'],['--vh9','9px']].forEach(function(k){if(ph&&port)d.style.setProperty(k[0],'8.74px');else if(tab)d.style.setProperty(k[0],k[1]);else d.style.removeProperty(k[0])});}fit();addEventListener('orientationchange',function(){setTimeout(fit,50)});addEventListener('resize',fit);})()</script>
+<meta name="robots" content="noindex, nofollow">
+<title>Crystal Chan: phone and iPad preview</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:#ececea;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#222;display:flex;flex-direction:column}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 22px}
+  header h1{font-size:15px;font-weight:600;margin:0 10px 0 0}
+  .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .grp span{color:#777;margin-right:2px}
+  button{font:inherit;border:1px solid #c9c9c5;background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;color:#222}
+  button.on{background:#222;color:#fff;border-color:#222}
+  main{flex:1;display:flex;align-items:center;justify-content:center;gap:5vw;padding:8px 22px 22px;min-height:0}
+  .dev{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .dev .lbl{color:#777;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+  .frame{position:relative;background:#111;box-shadow:0 20px 50px rgba(0,0,0,.18),inset 0 0 0 2px #333}
+  .screen{position:absolute;overflow:hidden;background:#fff}
+  .screen iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+  .phone .frame{border-radius:calc(var(--k) * 64px)}
+  .phone .screen{border-radius:calc(var(--k) * 52px)}
+  .phone .island{position:absolute;left:50%;top:calc(var(--k) * 24px);width:calc(var(--k) * 126px);height:calc(var(--k) * 36px);margin-left:calc(var(--k) * -63px);background:#000;border-radius:99px;z-index:2;pointer-events:none}
+  .sbar{position:absolute;left:0;right:0;top:0;height:calc(var(--k) * 54px);background:#fff;z-index:1}
+  .sbar b{position:absolute;left:calc(var(--k) * 44px);top:calc(var(--k) * 19px);font-size:calc(var(--k) * 17px);font-weight:600}
+  .ipad .frame{border-radius:calc(var(--k) * 40px)}
+  .ipad .screen{border-radius:calc(var(--k) * 20px)}
+  .note{color:#888;font-size:12px;text-align:center;padding:0 20px 14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Phone and iPad preview</h1>
+  <div class="grp"><span>Page</span>
+    <button data-p="/">Home</button><button data-p="/about/">About</button><button data-p="/crystalchan/apple/">Apple</button><button data-p="/crystalchan/dr-barbara-sturm/">Dr. Barbara Sturm</button><button data-p="/crystalchan/aura-reality/">Aura Reality</button><button data-p="/crystalchan/shophouse/">SK-II</button><button data-p="/crystalchan/nexusstudios/">Nexus Studios</button><button data-p="/crystalchan/kids-tv-shows/">Moonbug</button><button data-p="/creativeprocess/">Creative Process</button>
+  </div>
+  <div class="grp"><span>iPad</span><button id="port" class="on">Portrait</button><button id="land">Landscape</button></div>
+  <div class="grp"><button id="reload">Reload both</button></div>
+</header>
+<main>
+  <div class="dev phone"><div class="frame" id="pf"><div class="island"></div><div class="screen" id="ps"><div class="sbar"><b>9:41</b></div><iframe id="pi" name="pm-phone" title="Phone"></iframe></div></div><div class="lbl">iPhone 16 Pro Max</div></div>
+  <div class="dev ipad"><div class="frame" id="tf"><div class="screen" id="ts"><iframe id="ti" name="pm-tablet" title="iPad"></iframe></div></div><div class="lbl" id="tl">iPad Pro 11″, portrait</div></div>
+</main>
+<div class="note">Scroll and tap inside each screen. The phone shows the site as a 440px-wide phone; the iPad shows the desktop layout scaled to fit, as a real iPad does.</div>
+<script>
+(function () {
+  // device screens in CSS pixels; the site is laid out at these sizes and scaled to the drawing
+  var PH = { w: 440, h: 956, bez: 14 };          // iPhone 16 Pro Max
+  var TB = { w: 834, h: 1194, bez: 22 };         // iPad Pro 11"
+  var land = false, page = '/';
+  var pi = document.getElementById('pi'), ti = document.getElementById('ti');
+  function lay() {
+    var main = document.querySelector('main'), H = main.clientHeight - 30, W = main.clientWidth;
+    var tw = land ? TB.h : TB.w, th = land ? TB.w : TB.h;
+    // scale both devices by the same amount, so they are shown at their real relative sizes
+    var fullW = PH.w + 2 * PH.bez + tw + 2 * TB.bez, fullH = Math.max(PH.h + 2 * PH.bez, th + 2 * TB.bez);
+    var gap = innerWidth * 0.05, k = Math.min(H / fullH, (W - 44 - gap) / fullW, 1);
+    function frame(f, s, fr, sw, sh, bez, layoutW, top) {
+      top = top || 0;
+      f.style.setProperty('--k', k);
+      f.style.width = (sw + 2 * bez) * k + 'px'; f.style.height = (sh + 2 * bez) * k + 'px';
+      s.style.left = s.style.top = bez * k + 'px'; s.style.width = sw * k + 'px'; s.style.height = sh * k + 'px';
+      var z = sw * k / layoutW;   // the page is laid out layoutW wide, then scaled to the screen
+      fr.style.top = top * k + 'px'; fr.style.width = layoutW + 'px'; fr.style.height = (sh - top) * k / z + 'px'; fr.style.transform = 'scale(' + z + ')';
+    }
+    frame(document.getElementById('pf'), document.getElementById('ps'), pi, PH.w, PH.h, PH.bez, 440, 54);   // (the page starts under the status bar, as in Safari)
+    frame(document.getElementById('tf'), document.getElementById('ts'), ti, tw, th, TB.bez, 1440);
+    document.getElementById('tl').textContent = 'iPad Pro 11″, ' + (land ? 'landscape' : 'portrait');
+  }
+  function go(p) {
+    page = p; pi.src = p; ti.src = p;
+    [].forEach.call(document.querySelectorAll('[data-p]'), function (b) { b.classList.toggle('on', b.getAttribute('data-p') === p); });
+  }
+  [].forEach.call(document.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { go(b.getAttribute('data-p')); }; });
+  document.getElementById('port').onclick = function () { land = false; this.classList.add('on'); document.getElementById('land').classList.remove('on'); lay(); ti.src = ti.contentWindow ? ti.contentWindow.location.href : page; };
+  document.getElementById('land').onclick = function () { land = true; this.classList.add('on'); document.getElementById('port').classList.remove('on'); lay(); ti.src = ti.contentWindow ? ti.contentWindow.location.href : page; };
+  document.getElementById('reload').onclick = function () { try { pi.contentWindow.location.reload(); ti.contentWindow.location.reload(); } catch (e) { go(page); } };
+  addEventListener('resize', lay);
+  lay(); go('/');
+})();
+</script>
+</body>
+</html>
