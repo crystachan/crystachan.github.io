@@ -433,3 +433,5 @@ video.native-video:not([data-autoplay]){scale:1.02;clip-path:inset(1%)}   /* the
 }
 /* Dr. Barbara Sturm, larger screens: the project videos fade up too (their box has no height of its own, so a set rise) */
 @media (min-width:768px){main .video-wrap.ga-s.ga-pending:not(.ga-m){transform:translateY(60px)}}
+/* iPad, home page: the headline a little smaller, so it sits clear of the looping video beside it */
+html.tab .fe-block-551e49af10610b45f8ba h1{font-size:45px!important}

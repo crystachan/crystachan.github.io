@@ -120,7 +120,7 @@
     }
   }
   var domNext = 0;
-  var seqHome = !!document.querySelector('.grid-item.dom'), seqAbout = /^\/about\//.test(location.pathname) && (innerWidth < 768 || document.documentElement.classList.contains('tab')), seqOn = seqHome || seqAbout || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && innerWidth < 768), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : seqAbout ? 200 : 160, RULE_MAX = 700;
+  var seqHome = !!document.querySelector('.grid-item.dom'), seqAbout = /^\/about\//.test(location.pathname) && (innerWidth < 768 || document.documentElement.classList.contains('tab')), seqOn = seqHome || seqAbout || /\/crystalchan\/[^\/]+/.test(location.pathname) || (/\/creativeprocess\//.test(location.pathname) && (innerWidth < 768 || document.documentElement.classList.contains('tab'))), seq = [], seqReady = [], seqI = 0, seqLast = 0, seqTimer = 0, SEQ_GAP = seqHome ? 140 : seqAbout ? 200 : 160, RULE_MAX = 700;
     var seqCP = /\/creativeprocess\//.test(location.pathname) || (/\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768);   // (the project pages on phones: the same timing)
     var seqFast = /\/(dr-barbara-sturm|aura-reality|shophouse|kids-tv-shows|nexusstudios)\//.test(location.pathname) && innerWidth < 768;   // these pages: fade up the moment a line comes onto the screen   // Creative Process: a heading close above its text still comes first
     if (seqOn) {
@@ -130,7 +130,15 @@
     cand.forEach(function (e) { if (top.indexOf(e) < 0) { var a = top.filter(function (t) { return t.contains(e); })[0]; if (a) { (a._kids = a._kids || []).push(e); e._seqHold = true; } } });
     // order by where things sit once settled (their start offsets switched off while measuring)
     document.documentElement.classList.add('seq-measure');
-    var meas = top.map(function (e) { var r = e.getBoundingClientRect(), a = e.closest('[data-seq-at]'); return { e: e, t: a ? +a.getAttribute('data-seq-at') : r.top + scrollY, l: r.left }; });
+    // (a picture shown smaller than its box, letterboxed: where the picture itself starts, so text beside it keeps its turn; Creative Process)
+    var picTop = function (e, r) {
+      if (!seqCP) return r.top;
+      var v = e.matches('img, video') ? e : e.querySelector('img, video'); if (!v) return r.top;
+      var q = v.getBoundingClientRect(), nw = v.videoWidth || v.naturalWidth || +v.getAttribute('width'), nh = v.videoHeight || v.naturalHeight || +v.getAttribute('height');
+      if (getComputedStyle(v).objectFit === 'contain' && nw && nh && q.width && q.height) return Math.max(r.top, q.top + (q.height - nh * Math.min(q.width / nw, q.height / nh)) / 2);
+      return Math.max(r.top, q.top);
+    };
+    var meas = top.map(function (e) { var r = e.getBoundingClientRect(), a = e.closest('[data-seq-at]'); return { e: e, t: a ? +a.getAttribute('data-seq-at') : picTop(e, r) + scrollY, l: r.left }; });
     document.documentElement.classList.remove('seq-measure');
     seq = meas
       .sort(function (a, b) { return Math.abs(a.t - b.t) > (seqCP ? 4 : 24) ? a.t - b.t : a.l - b.l; })
@@ -659,8 +667,15 @@ document.addEventListener('transitionend', function (e) {
     f.removeAttribute('loading');
     t.replaceWith(f);
   }
-  // the YouTube pictures are for phones only: larger screens keep the player itself, as before
-  if (innerWidth >= 768) document.querySelectorAll('.vthumb img[data-yt]').forEach(function (im) { var t = im.closest('.vthumb'), f = t.querySelector('template').content.querySelector('iframe').cloneNode(true); t.replaceWith(f); });
+  // larger screens keep the player itself, as before, but with its picture underneath: the film fades up as soon as the
+  // picture is there (instead of waiting for YouTube's player to load), and the player appears over it once ready
+  if (innerWidth >= 768) document.querySelectorAll('.vthumb img[data-yt]').forEach(function (im) {
+    var t = im.closest('.vthumb'), f = t.querySelector('template').content.querySelector('iframe').cloneNode(true), ic = t.querySelector('.vthumb-icon');
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s ease';
+    f.addEventListener('load', function () { setTimeout(function () { f.style.opacity = '1'; }, 400); });
+    t.removeAttribute('role'); t.removeAttribute('tabindex'); t.style.cursor = 'auto'; if (ic) ic.remove();
+    t.appendChild(f);
+  });
   // YouTube's large picture is missing for some films (it answers with a tiny grey one): use its standard picture then
   document.querySelectorAll('.vthumb img[data-yt]').forEach(function (im) {
     function chk() { if (im.naturalWidth && im.naturalWidth <= 120 && im.src.indexOf('maxres') > 0) im.src = 'https://i.ytimg.com/vi/' + im.getAttribute('data-yt') + '/hqdefault.jpg'; }
